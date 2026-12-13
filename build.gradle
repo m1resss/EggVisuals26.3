@@ -1,0 +1,121 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/egg.accesswidener")
+    mods {
+        "egg" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+
+    implementation 'com.google.code.findbugs:jsr305:3.0.2'
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'org.apache.commons:commons-lang3:3.18.0'
+    implementation 'org.apache.logging.log4j:log4j-api:2.24.1'
+    implementation 'org.slf4j:slf4j-api:2.0.6'
+
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "minecraft_version", project.minecraft_version
+    inputs.property "loader_version", project.loader_version
+    filteringCharset "UTF-8"
+
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version,
+                "minecraft_version": project.minecraft_version,
+                "loader_version": project.loader_version
+    }
+}
+
+def targetJavaVersion = 25
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    it.options.compilerArgs << "-Xmaxerrs" << "9999999"
+    if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
+        it.options.release.set(targetJavaVersion)
+    }
+}
+
+java {
+    def javaVersion = JavaVersion.toVersion(targetJavaVersion)
+    if (JavaVersion.current() < javaVersion) {
+        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+    }
+    withSourcesJar()
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.archives_base_name}" }
+    }
+}
+
+def launcherMods = [
+    Lunar: file("C:/Users/Admin/.lunarclient/profiles/26/mods/fabric-26.3"),
+    Prism: file("C:/Users/Admin/AppData/Roaming/PrismLauncher/instances/Fabulously Optimized/minecraft/mods")
+]
+def modJar = tasks.named("jar").flatMap { it.archiveFile }
+def installs = launcherMods.collect { launcher, modsDir ->
+    tasks.register("copyTo${launcher}") {
+        group = "distribution"
+        dependsOn tasks.named("jar")
+        mustRunAfter tasks.named("check")
+        inputs.file(modJar)
+        outputs.file(modJar.map { new File(modsDir, it.asFile.name) })
+        doLast {
+            def source = modJar.get().asFile.toPath()
+            def folder = modsDir.toPath()
+            java.nio.file.Files.createDirectories(folder)
+            def target = folder.resolve(source.fileName)
+            if (java.nio.file.Files.exists(target) && java.nio.file.Files.mismatch(source, target) == -1L) return
+            def staged = java.nio.file.Files.createTempFile(folder, ".egg-", ".tmp")
+            try {
+                java.nio.file.Files.copy(source, staged, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                java.nio.file.Files.move(staged, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                java.nio.file.Files.deleteIfExists(staged)
+            }
+        }
+    }
+}
+
+tasks.register("copyToLaunchers") {
+    group = "distribution"
+    dependsOn installs
+}
+
+tasks.named("build") {
+    dependsOn tasks.named("copyToLaunchers")
+}
+
+publishing {
+    publications {
+        create("mavenJava", MavenPublication) {
+            artifactId = project.archives_base_name
+            from components.java
+        }
+    }
+}

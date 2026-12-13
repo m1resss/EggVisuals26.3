@@ -1,0 +1,36 @@
+accessWidener	v1	official
+accessible	class	net/minecraft/world/item/ItemCooldowns$CooldownInstance
+accessible	field	net/minecraft/client/Minecraft	rightClickDelay	I
+accessible	field	net/minecraft/client/gui/components/BossHealthOverlay	events	Ljava/util/Map;
+mutable	field	net/minecraft/client/gui/components/BossHealthOverlay	events	Ljava/util/Map;
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	imageHeight	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	imageWidth	I
+accessible	field	net/minecraft/client/gui/screens/Screen	width	I
+accessible	field	net/minecraft/client/gui/screens/Screen	height	I
+accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	hoveredSlot	Lnet/minecraft/world/inventory/Slot;
+mutable	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	hoveredSlot	Lnet/minecraft/world/inventory/Slot;
+accessible	field	net/minecraft/world/inventory/Slot	x	I
+accessible	field	net/minecraft/world/inventory/Slot	y	I
+accessible	field	net/minecraft/client/player/LocalPlayer	wasSprinting	Z
+mutable	field	net/minecraft/client/player/LocalPlayer	wasSprinting	Z
+accessible	field	net/minecraft/client/multiplayer/MultiPlayerGameMode	destroyDelay	I
+accessible	field	net/minecraft/client/multiplayer/ClientLevel	blockStatePredictionHandler	Lnet/minecraft/client/multiplayer/prediction/BlockStatePredictionHandler;
+accessible	field	net/minecraft/world/entity/LivingEntity	noJumpDelay	I
+accessible	field	net/minecraft/world/entity/Entity	tickCount	I
+accessible	field	net/minecraft/world/entity/Entity	portalProcess	Lnet/minecraft/world/entity/PortalProcessor;
+accessible	field	net/minecraft/world/entity/PortalProcessor	insidePortalThisTick	Z
+accessible	field	net/minecraft/world/item/ItemCooldowns	cooldowns	Ljava/util/Map;
+accessible	field	net/minecraft/world/item/ItemCooldowns	tickCount	I
+accessible	field	net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	xRot	F
+accessible	field	net/minecraft/network/protocol/game/ServerboundMovePlayerPacket	yRot	F
+accessible	method	net/minecraft/client/Minecraft	startAttack	()Z
+accessible	method	net/minecraft/client/Minecraft	startUseItem	()V
+accessible	method	net/minecraft/client/player/KeyboardInput	calculateImpulse	(ZZ)F
+accessible	field	net/minecraft/client/player/ClientInput	keyPresses	Lnet/minecraft/world/entity/player/Input;
+accessible	method	net/minecraft/client/player/AbstractClientPlayer	getPlayerInfo	()Lnet/minecraft/client/multiplayer/PlayerInfo;
+accessible	method	net/minecraft/client/multiplayer/PlayerInfo	createSkinLookup	(Lcom/mojang/authlib/GameProfile;)Ljava/util/function/Supplier;
+accessible	method	net/minecraft/client/multiplayer/MultiPlayerGameMode	startPrediction	(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/multiplayer/prediction/PredictiveAction;)V
+accessible	method	net/minecraft/world/entity/Entity	getInputVector	(Lnet/minecraft/world/phys/Vec3;FF)Lnet/minecraft/world/phys/Vec3;
+mutable	field	net/minecraft/world/phys/Vec3	x	D
+mutable	field	net/minecraft/world/phys/Vec3	y	D
+mutable	field	net/minecraft/world/phys/Vec3	z	D

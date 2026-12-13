@@ -1,0 +1,24 @@
+# Gradle & Build outputs
+.gradle/
+build/
+out/
+
+# Minecraft Loom run directory
+run/
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS & temp files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.bak

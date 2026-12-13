@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "egg",
+  "version": "${version}",
+  "name": "Egg Visuals",
+  "description": "Custom visual client for Minecraft",
+  "authors": [
+    "Egg Team"
+  ],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "icon": "assets/egg/textures/egg_logo.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "egg.client.EggClient"
+    ]
+  },
+  "mixins": [
+    "egg.mixins.json"
+  ],
+  "accessWidener": "egg.accesswidener",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": ">=${minecraft_version}",
+    "java": ">=25"
+  }
+}

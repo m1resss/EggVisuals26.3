@@ -1,0 +1,17 @@
+{
+  "name": "pulse_bodywear_95_Рюкзак_-_PePe",
+  "display_name": "Pepe",
+  "category": "РЮКЗАКИ",
+  "price": 99,
+  "scale": 1.0,
+  "x": 0,
+  "y": -0.75,
+  "z": 0.25,
+  "preview_scale": 1.55,
+  "preview_yaw": 195,
+  "preview_y": 0.0,
+  "preview_pitch": 8,
+  "display_name_ru": "Pepe",
+  "display_name_en": "Pepe",
+  "raw_offset": true
+}
