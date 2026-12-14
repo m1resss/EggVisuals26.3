@@ -56,6 +56,7 @@ public class ModuleManager {
         register(new TargetESP());
         register(new NameTags());
         register(new Hearts());
+        register(new AppleSkin());
 
         register(new ViewModel());
         register(new SwingAnimation());
@@ -113,6 +114,7 @@ public class ModuleManager {
         register(new StreamerMode());
 
         register(new egg.client.module.misc.Globals());
+        register(new egg.client.module.misc.Chess());
         register(new egg.client.module.misc.Fun());
         register(new egg.client.module.misc.FakePlayer());
 
@@ -122,7 +124,6 @@ public class ModuleManager {
         register(new egg.client.module.misc.TickSync());
         register(new egg.client.module.misc.DiscordRPC());
         register(new egg.client.module.misc.ServerAssistant());
-        register(new egg.client.module.misc.Rollback());
 
         register(new egg.client.module.cosmetic.CosmeticsModule());
 

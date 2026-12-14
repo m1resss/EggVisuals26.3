@@ -1322,6 +1322,7 @@ public class ClickGuiScreen extends Screen {
         MODULE_KEYWORDS.put("NoRender", new String[]{"норендер", "тыква", "огонь", "тотем", "слепота", "эффекты", "но рендер", "no render"});
         MODULE_KEYWORDS.put("Glow", new String[]{"свечение", "глов", "обводка", "подсветка", "аура", "glow"});
         MODULE_KEYWORDS.put("NameTags", new String[]{"ники", "неймтаги", "имена", "таблички", "хп игроков", "name tags"});
+        MODULE_KEYWORDS.put("Apple Skin", new String[]{"appleskin", "апплскин", "сытость", "насыщение", "еда", "голод", "saturation"});
         MODULE_KEYWORDS.put("Hearts", new String[]{"сердца", "сердечки", "хп", "hp", "здоровье", "hearts", "damage indicators"});
         MODULE_KEYWORDS.put("Crosshair", new String[]{"прицел", "крестик", "точка", "кастом прицел", "индикатор урона", "направление урона", "crosshair", "damage indicator"});
         MODULE_KEYWORDS.put("HitReach", new String[]{"круги дистанции", "круги", "круг", "удар", "хит", "рич", "дистанция", "крит", "хитрич", "hitreach", "reach", "attack"});
@@ -1332,6 +1333,7 @@ public class ClickGuiScreen extends Screen {
         MODULE_KEYWORDS.put("ItemPhysic", new String[]{"физика", "дроп", "вещи", "предметы", "реалистичный дроп", "item physic"});
         MODULE_KEYWORDS.put("TargetESP", new String[]{"таргет", "есп", "снежинки", "созвездие", "нейросеть", "нити", "паутинка", "симбиот", "вх", "бокс", "души", "кубы", "звезды", "звёзды", "stars", "таргет есп", "target esp", "esp"});
         MODULE_KEYWORDS.put("ViewModel", new String[]{"вьюмодель", "руки", "положение", "оружие", "вид рук", "рука", "view model"});
+        MODULE_KEYWORDS.put("Globals", new String[]{"глобалс", "плащ", "dynamic cape"});
         MODULE_KEYWORDS.put("HandVapor", new String[]{"пар", "дым", "рука", "предмет", "vapor", "steam", "hand", "дымка"});
         MODULE_KEYWORDS.put("LeftHand", new String[]{"левая рука", "ведущая рука", "рука", "смена руки", "left hand", "main hand", "arm"});
         MODULE_KEYWORDS.put("AspectRatio", new String[]{"аспект", "соотношение", "растяг", "экран", "4:3", "разрешение", "aspect ratio"});
@@ -1357,7 +1359,6 @@ MODULE_KEYWORDS.put("CustomHitbox", new String[]{"хитбокс", "хитбок
         MODULE_KEYWORDS.put("Server Assistant", new String[]{"server assistant", "сервер ассистент", "ассистент", "донки", "трапка", "аукцион", "донат"});
         MODULE_KEYWORDS.put("FakePlayer", new String[]{"фейк", "фейк плеер", "манекен", "кукла", "тест", "криты", "тотем", "fakeplayer", "fake player"});
         MODULE_KEYWORDS.put("ChromeWorld", new String[]{"хром", "браузер", "гугл", "виар", "квест", "плашка", "экран", "трансляция", "chrome", "google", "vr", "quest", "chromeworld"});
-        MODULE_KEYWORDS.put("Rollback", new String[]{"откат", "роллбэк", "повтор", "мгновенный повтор", "запись", "клип", "nvidia", "shadowplay", "replay", "rollback"});
 
     }
 

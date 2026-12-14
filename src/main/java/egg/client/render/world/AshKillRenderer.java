@@ -31,10 +31,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class AshKillRenderer {
-    private static final float BURN_TIME = 1.12f;
-    private static final float MODEL_END = 1.92f;
-    private static final float PILE_READY = 2.32f;
-    private static final float HOLD_TIME = 1.36f;
+    private static final float BURN_TIME = 0.74f;
+    private static final float MODEL_END = 1.79f;
+    private static final float PILE_READY = 2.26f;
+    private static final float HOLD_TIME = 0.72f;
     private static final float FADE_TIME = 0.64f;
     private static final float END_TIME = PILE_READY + HOLD_TIME + FADE_TIME;
     private static final int MAX_EFFECTS = 8;
@@ -64,25 +64,32 @@ public final class AshKillRenderer {
         Vec3 floor = findFloor(client, origin.x, origin.y + 0.25, origin.z);
         Vec3 pile = floor == null ? null : floor.add(0, 0.013, 0);
         float pileRadius = pile == null ? 0 : supportedRadius(client, floor, w * 1.4f);
-        List<Coal> coals = new ArrayList<>(116);
-        for (int i = 0; i < 116; i++) coals.add(makeCoal(client, origin, h, w, i >= 44));
+        List<Coal> coals = new ArrayList<>(174);
+        for (int i = 0; i < 174; i++) coals.add(makeCoal(client, origin, h, w, i >= 36));
 
-        Flame[] flames = new Flame[12];
-        for (int i = 0; i < flames.length; i++) {
-            float y = i < 5 ? 0.07f * random.nextFloat() : 0.14f + 0.77f * (i - 5) / (flames.length - 6f);
-            double angle = i * 2.399963 + random.nextDouble() * 0.42;
-            float radius = w * (0.39f + random.nextFloat() * 0.37f);
-            flames[i] = new Flame(Math.cos(angle) * radius, y, Math.sin(angle) * radius,
-                    0.26f + random.nextFloat() * 0.24f, 0.10f + random.nextFloat() * 0.10f, random.nextFloat() * 9);
+        Plume[] plumes = new Plume[16];
+        for (int i = 0; i < plumes.length; i++) {
+            float y = (i + random.nextFloat()) / plumes.length;
+            double angle = i * 2.399963;
+            Vec3 from = origin.add(Math.cos(angle)*w*0.27, h*y, Math.sin(angle)*w*0.27);
+            plumes[i] = new Plume(from, releaseTime(from, origin, h), 0.81f+random.nextFloat()*0.49f,
+                    0.26f+random.nextFloat()*0.28f, random.nextInt(256));
         }
 
         if (effects.size() >= MAX_EFFECTS) effects.removeFirst();
-        effects.add(new Burn(origin, pile, h, pileRadius, model, flames, coals, fireColor, System.nanoTime()));
+        effects.add(new Burn(origin, pile, h, pileRadius, model, plumes, coals, fireColor, System.nanoTime()));
         if (sound) {
             world.playLocalSound(origin.x, origin.y, origin.z, SoundEvents.FIRECHARGE_USE,
                     SoundSource.PLAYERS, 0.45f, 1.08f, false);
         }
         return true;
+    }
+
+    // Same diagonal as the erosion mask in ash_model.fsh.
+    private static float releaseTime(Vec3 from, Vec3 origin, float height) {
+        Vec3 q = from.subtract(origin).scale(1.0 / height);
+        float order = (float)(0.16 + 0.68*(1-q.y) - 0.36*q.x + 0.18*q.z);
+        return BURN_TIME + Mth.clamp(order, 0.02f, 0.98f)*(MODEL_END-BURN_TIME);
     }
 
     private Coal makeCoal(Minecraft client, Vec3 origin, float h, float w, boolean fine) {
@@ -93,18 +100,20 @@ public final class AshKillRenderer {
         double dz = Math.sin(angle);
         double x = origin.x + dx * reach;
         double z = origin.z + dz * reach;
-        Vec3 from = origin.add(dx * w * 0.35, h * heightFraction, dz * w * 0.35);
+        double spread = w * (0.09 + random.nextDouble()*0.38);
+        Vec3 from = origin.add(dx*spread, h*heightFraction, dz*spread);
+        float birth = releaseTime(from,origin,h) + (random.nextFloat()-0.5f)*0.13f;
         if (fine) {
-            float birth = 1.12f+.64f*(1-heightFraction)+random.nextFloat()*.10f;
-            float life = 1.24f+random.nextFloat()*.92f;
-            return new Coal(from,origin.add(.85+dx*reach, h*heightFraction+life*1.04, dz*reach-.44),
-                    false,birth,birth+life,.009f+random.nextFloat()*.021f,angle,.24f,
-                    38+random.nextInt(36),random.nextFloat()*6.28f,random.nextFloat()<.56f,true);
+            boolean spark = random.nextFloat() < 0.31f;
+            float life = 0.88f + random.nextFloat()*0.91f;
+            float size = spark ? 0.009f+random.nextFloat()*0.010f : 0.015f+random.nextFloat()*0.035f;
+            Vec3 to = from.add(life*1.17+dx*reach*0.55, life*(spark ? 1.13 : 0.59), -life*0.58+dz*reach*0.53);
+            return new Coal(from,to,false,birth,birth+life,size,angle,0.10f+random.nextFloat()*0.22f,
+                    42+random.nextInt(132),random.nextFloat()*6.28f,spark,true);
         }
         Vec3 floor = findFloor(client, x, origin.y + 0.52, z);
         double groundY = floor == null ? origin.y - 2.1 : floor.y + 0.014;
         Vec3 landing = new Vec3(x, groundY, z);
-        float birth = 1.14f + (1 - heightFraction) * 0.59f + random.nextFloat() * 0.10f;
         float landAt = 1.99f + random.nextFloat() * (PILE_READY - 1.99f);
         float size = .016f+random.nextFloat()*.041f;
         int tone = random.nextInt(30);
@@ -154,8 +163,8 @@ public final class AshKillRenderer {
         for (Burn effect : effects) {
             float age = effect.age(now);
             if (age < MODEL_END) {
-                float front = Mth.lerp(smooth(age / BURN_TIME), -0.10f, 1.35f);
-                float erosion = 1.40f * smooth((age - BURN_TIME) / (MODEL_END - BURN_TIME));
+                float front = Mth.lerp(smooth(age / BURN_TIME), -0.15f, 1.08f);
+                float erosion = Mth.clamp((age - BURN_TIME) / (MODEL_END - BURN_TIME), 0f, 1f);
                 modelPass.render(client, effect.model, effect.origin, effect.height, matrices, camera, camPos,
                         Pipelines.ASH_MODEL, front, erosion, age, smooth(age / 0.06f), effect.fireColor);
             }
@@ -175,8 +184,8 @@ public final class AshKillRenderer {
                 BufferBuilder mesh = new BufferBuilder(allocator, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 float age = effect.age(now);
                 float fade = 1 - smooth((age - PILE_READY - HOLD_TIME) / FADE_TIME);
+                drawSmoke(mesh, effect, age, camPos);
                 drawCoal(mesh, effect, age, fade, camPos);
-                if (age < 2.10f) drawFire(mesh, effect, age, camPos);
                 var built = mesh.build();
                 if (built != null) {
                     float fr = ((effect.fireColor >> 16) & 0xFF) / 255.0f;
@@ -198,7 +207,7 @@ public final class AshKillRenderer {
             Vec3 p = effect.pile.subtract(camera);
             quad(mesh, p.add(-radius, 0, -radius), p.add(radius, 0, -radius),
                     p.add(radius, 0, radius), p.add(-radius, 0, radius),
-                    4, color(25, 22, 19, 0.63f * deposit * fade));
+                    6, color(Math.round(255*(1-smooth((age-PILE_READY)/1.04f))), 0, 0, 0.88f * deposit * fade));
         }
 
         int fr = (effect.fireColor >> 16) & 0xFF;
@@ -210,16 +219,26 @@ public final class AshKillRenderer {
             boolean landed = travel >= 1;
             if (landed && !coal.ground) continue;
             if (coal.airborne) {
-                float opacity=smooth(travel/.09f)*(1-smooth((travel-.54f)/.46f));
-                float glow=coal.ember ? 1-smooth((travel-.16f)/.55f) : 0;
-                double spin=coal.angle+travel*(4.4+.42*coal.phase);
-                double curl=.32*Math.sin(Math.PI*travel);
-                Vec3 flake=coal.from.lerp(coal.landing,travel).add(
-                        curl*Math.cos(spin),curl*.38*Math.sin(spin*1.6),curl*Math.sin(spin)).subtract(camera);
-                float size=coal.size*(1-.64f*travel);
-                drawChip(mesh,flake,size,spin*2,coal.phase,coal.tone,glow,opacity,false,fr,fg,fb);
-                if(glow>.02f) billboard(mesh,flake,cameraRight,cameraUp,size*3,size*3,4,
-                        color(fr,fg,fb,glow*opacity*.56f));
+                float opacity = smooth(travel/0.07f)*(1-smooth((travel-0.52f)/0.48f))*fade;
+                double spin = coal.angle + travel*(5.2+coal.phase);
+                double curl = coal.lift*Math.sin(Math.PI*travel);
+                Vec3 flake = coal.from.lerp(coal.landing,travel).add(
+                        curl*Math.cos(spin),curl*0.62*Math.sin(spin*1.6),curl*Math.sin(spin)).subtract(camera);
+                float size = coal.size*(1-0.46f*travel);
+                float tilt = (float)(spin*1.4);
+                float roll = 0.19f+0.81f*Math.abs(Mth.sin(tilt+coal.phase));
+                int tone = Math.round(coal.tone*(0.66f+0.34f*roll));
+                int tint = color(tone+8,tone+5,tone,opacity);
+                if (coal.ember) {
+                    float heat = (1-smooth(travel))*opacity;
+                    billboard(mesh,flake,cameraRight,cameraUp,size*5,size*5,4,color(fr,fg,fb,heat*0.68f));
+                    tint = color((fr*2+255)/3,(fg*2+255)/3,(fb*2+255)/3,heat);
+                }
+                float c = Mth.cos(tilt), s = Mth.sin(tilt);
+                Vec3 side = new Vec3(cameraRight).scale(c).add(new Vec3(cameraUp).scale(s)).scale(size*roll);
+                Vec3 axis = new Vec3(cameraUp).scale(c).subtract(new Vec3(cameraRight).scale(s)).scale(size*1.45);
+                quad(mesh,flake.subtract(side).subtract(axis),flake.add(side).subtract(axis),
+                        flake.add(side).add(axis),flake.subtract(side).add(axis),8,tint);
                 continue;
             }
             float hot = coal.ember ? (1-smooth((age-coal.birth)/1.94f))*(.63f+.24f*Mth.sin(age*12+coal.phase)) : 0;
@@ -235,52 +254,22 @@ public final class AshKillRenderer {
         }
     }
 
-    private void drawFire(BufferBuilder mesh, Burn effect, float age, Vec3 camera) {
-        Vector3f uprightRight = new Vector3f(cameraRight.x, 0, cameraRight.z).normalize();
-        if (!uprightRight.isFinite()) uprightRight.set(1, 0, 0);
-        int fr = (effect.fireColor >> 16) & 0xFF;
-        int fg = (effect.fireColor >> 8) & 0xFF;
-        int fb = effect.fireColor & 0xFF;
-        int haloR = Math.round(Mth.lerpInt(0.22f, fr, 255));
-        int haloG = Math.round(Mth.lerpInt(0.22f, fg, 255));
-        int haloB = Math.round(Mth.lerpInt(0.22f, fb, 255));
-        int coreR = Math.round(Mth.lerpInt(0.65f, fr, 255));
-        int coreG = Math.round(Mth.lerpInt(0.65f, fg, 255));
-        int coreB = Math.round(Mth.lerpInt(0.65f, fb, 255));
-        for (Flame flame : effect.flames) {
-            float ignite = 0.08f + flame.y * 0.87f;
-            float extinguish = 1.92f - flame.y * 0.38f;
-            float strength = smooth((age - ignite) / 0.18f) * (1 - smooth((age - extinguish + 0.23f) / 0.31f));
-            if (strength <= 0.009f) continue;
-            float flutter = 0.83f + 0.15f * Mth.sin(age * 24 + flame.phase)
-                    + 0.07f * Mth.sin(age * 39 - flame.phase * 0.61f);
-            double y = effect.height * flame.y + 0.023 * Mth.sin(age * 17 + flame.phase);
-            Vec3 p = effect.origin.add(flame.x, y, flame.z).subtract(camera);
-            float width = flame.width * (0.75f + 0.25f * strength);
-            float height = flame.length * flutter * (0.60f + 0.40f * strength);
-            Vec3 side = new Vec3(uprightRight.x * width, 0, uprightRight.z * width);
-            Vec3 top = p.add(0.06 * Mth.sin(age * 12 + flame.phase), height, 0.026 * Math.cos(age * 13 + flame.phase));
-            int bend = Math.round(128 + 105 * Mth.sin(age * 9 + flame.phase));
-            int split = Math.round(128 + 120 * Mth.sin(age * 5.5f + flame.phase * 2));
-            quad(mesh, p.subtract(side), p.add(side), top.add(side), top.subtract(side), 2,
-                    color(bend, split, 255, strength));
-
-            float sparkLife = age * 1.9f + flame.phase;
-            float sparkAge = sparkLife - (float) Math.floor(sparkLife);
-            float spark = smooth(sparkAge / 0.13f) * (1 - smooth(sparkAge / 0.90f)) * strength;
-            if (spark > 0.022f) {
-                double drift = 0.075 * Mth.sin(age * 6 + flame.phase);
-                Vec3 point = p.add(drift, height * 0.45 + sparkAge * 0.73, -drift * 0.6);
-                float size = 0.015f + 0.010f * flutter;
-                billboard(mesh, point, cameraRight, cameraUp, size * 2.4f, size * 2.4f, 4,
-                        color(haloR, haloG, haloB, spark * 0.60f));
-                billboard(mesh, point, cameraRight, cameraUp, size * 0.63f, size, 4,
-                        color(coreR, coreG, coreB, spark));
-            }
-            if (flame.phase > 6) {
-                billboard(mesh, p.add(0, height * 0.34, 0), cameraRight, cameraUp, width * 2.25f,
-                        height * 0.77f, 4, color(fr, fg, fb, strength * 0.20f));
-            }
+    private void drawSmoke(BufferBuilder mesh, Burn effect, float age, Vec3 camera) {
+        float pulse = 1 - smooth(Math.abs(age-BURN_TIME)/0.24f);
+        if (pulse > 0) {
+            Vec3 center = effect.origin.add(0,effect.height*0.62,0).subtract(camera);
+            billboard(mesh,center,cameraRight,cameraUp,0.76f,0.92f,4,
+                    color(effect.fireColor>>16 & 255,effect.fireColor>>8 & 255,effect.fireColor & 255,pulse*0.32f));
+        }
+        for (Plume plume : effect.plumes) {
+            float t = (age-plume.birth)/plume.life;
+            if (t <= 0 || t >= 1) continue;
+            float opacity = smooth(t/0.21f)*(1-smooth((t-0.22f)/0.78f));
+            float size = plume.size*(0.38f+1.36f*t);
+            double drift = t*(0.54+t*0.66);
+            Vec3 p = plume.from.add(drift, t*0.84, -0.5*drift+0.15*t*Math.sin(plume.seed+t*6)).subtract(camera);
+            billboard(mesh,p,cameraRight,cameraUp,size,size*1.22f,2,
+                    color(plume.seed,Math.round(t*255),0,opacity*0.46f));
         }
     }
 
@@ -353,7 +342,7 @@ public final class AshKillRenderer {
         }
     }
 
-    private record Flame(double x, float y, double z, float length, float width, float phase) {}
+    private record Plume(Vec3 from, float birth, float life, float size, int seed) {}
     private record Coal(Vec3 from, Vec3 landing, boolean ground, float birth, float landAt, float size,
                         double angle, float lift, int tone, float phase, boolean ember, boolean airborne) {}
 
@@ -370,20 +359,20 @@ public final class AshKillRenderer {
         final float height;
         final float pileRadius;
         final EntityRenderState model;
-        final Flame[] flames;
+        final Plume[] plumes;
         final List<Coal> coals;
         final int fireColor;
         final long started;
         boolean cracked;
 
         Burn(Vec3 origin, Vec3 pile, float height, float pileRadius, EntityRenderState model,
-             Flame[] flames, List<Coal> coals, int fireColor, long started) {
+             Plume[] plumes, List<Coal> coals, int fireColor, long started) {
             this.origin = origin;
             this.pile = pile;
             this.height = height;
             this.pileRadius = pileRadius;
             this.model = model;
-            this.flames = flames;
+            this.plumes = plumes;
             this.coals = coals;
             this.fireColor = fireColor;
             this.started = started;

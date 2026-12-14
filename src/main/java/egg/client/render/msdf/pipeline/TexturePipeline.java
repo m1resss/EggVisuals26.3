@@ -81,7 +81,7 @@ public class TexturePipeline implements DrawBatcher.Batched {
 
     private static final int UNIFORM_RING = 512;
 
-    private record TexDraw(RenderPipeline pipeline, GpuTextureView view, GpuBuffer uniformBuffer) {
+    private record TexDraw(RenderPipeline pipeline, GpuTextureView view, GpuBuffer uniformBuffer, FilterMode filter) {
     }
 
     private GpuBuffer[] uniformBuffers;
@@ -173,10 +173,25 @@ public class TexturePipeline implements DrawBatcher.Batched {
                 color, radius, smoothness, rotation, pipeline);
     }
 
+    public void drawPixelTexture(Identifier id, float x, float y, float size, float u, float v,
+                                 float span, int color, float radius) {
+        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(id);
+        if (texture == null || texture.getTexture() == null) return;
+        queueDraw(getCachedTextureView(texture.getTexture()), x, y, size, size, u, v, u+span, v+span,
+                color, radius, .5f, 0f, PIPELINE, FilterMode.NEAREST);
+    }
+
     private void queueDraw(GpuTextureView textureView, float x, float y, float width, float height,
                            float u0, float v0, float u1, float v1,
                            int color, float radius, float smoothness, float rotation,
                            RenderPipeline pipeline) {
+        queueDraw(textureView, x, y, width, height, u0, v0, u1, v1, color, radius, smoothness, rotation, pipeline, FilterMode.LINEAR);
+    }
+
+    private void queueDraw(GpuTextureView textureView, float x, float y, float width, float height,
+                           float u0, float v0, float u1, float v1,
+                           int color, float radius, float smoothness, float rotation,
+                           RenderPipeline pipeline, FilterMode filter) {
         Minecraft client = Minecraft.getInstance();
         if (client.gameRenderer.mainRenderTarget() == null) return;
 
@@ -194,7 +209,7 @@ public class TexturePipeline implements DrawBatcher.Batched {
         RenderSystem.getDevice().createCommandEncoder()
                 .writeToBuffer(uniformBuffer.slice(0, dataBuffer.remaining()), dataBuffer);
 
-        pendingDraws.add(new TexDraw(pipeline, textureView, uniformBuffer));
+        pendingDraws.add(new TexDraw(pipeline, textureView, uniformBuffer, filter));
 
         if (DrawBatcher.isEnabled()) {
             DrawBatcher.register(this);
@@ -258,7 +273,7 @@ public class TexturePipeline implements DrawBatcher.Batched {
         RenderSystem.getDevice().createCommandEncoder()
                 .writeToBuffer(uniformBuffer.slice(0, dataBuffer.remaining()), dataBuffer);
 
-        pendingDraws.add(new TexDraw(pipeline, textureView, uniformBuffer));
+        pendingDraws.add(new TexDraw(pipeline, textureView, uniformBuffer, FilterMode.LINEAR));
 
         if (DrawBatcher.isEnabled()) {
             DrawBatcher.register(this);
@@ -324,7 +339,7 @@ public class TexturePipeline implements DrawBatcher.Batched {
     public void drawBatch(RenderPass pass) {
         if (pendingDraws.isEmpty()) return;
 
-        GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+        var samplers = RenderSystem.getSamplerCache();
 
         RenderPipeline currentPipeline = null;
         for (TexDraw draw : pendingDraws) {
@@ -334,7 +349,7 @@ public class TexturePipeline implements DrawBatcher.Batched {
                 pass.setVertexBuffer(0, dummyVertexBuffer.slice());
                 currentPipeline = draw.pipeline();
             }
-            pass.setUniform("Sampler0", draw.view(), sampler);
+            pass.setUniform("Sampler0", draw.view(), samplers.getClampToEdge(draw.filter()));
             pass.setUniform("TextureData", draw.uniformBuffer());
             pass.draw(6, 1, 0, 0);
         }

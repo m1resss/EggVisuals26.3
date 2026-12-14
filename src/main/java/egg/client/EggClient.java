@@ -42,6 +42,7 @@ public class EggClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        egg.client.compat.LunarFreeType.configure();
         instance = this;
         LOGGER.info("[Egg Visual] Initializing client...");
 

@@ -94,8 +94,7 @@ vec3 toWorld(vec3 viewVector) {
 }
 
 float linearDepth(float depth) {
-    float ndc = depth * 2.0 - 1.0;
-    return 2.0 * NearPlane * FarPlane / (FarPlane + NearPlane - ndc * (FarPlane - NearPlane));
+    return (NearPlane * FarPlane) / (NearPlane + clamp(depth, 0.0, 1.0) * (FarPlane - NearPlane));
 }
 
 vec3 viewOffsetAt(vec2 uv, float depth) {
@@ -130,7 +129,7 @@ float fresnel(float cosTheta) {
 void main() {
     float depth = texture(InSampler, texCoord).r;
 
-    if (depth >= 0.999999 || WetAmount <= 0.001) {
+    if (depth <= 0.000001 || WetAmount <= 0.001) {
         fragColor = vec4(0.0);
         return;
     }
@@ -197,7 +196,7 @@ void main() {
         float onTerrain = 1.0;
         if (TerrainValid > 0.5) {
             float terrainRaw = texture(TerrainDepthSampler, texCoord).r;
-            float terrainViewZ = terrainRaw >= 0.999999 ? FarPlane : linearDepth(terrainRaw);
+            float terrainViewZ = terrainRaw <= 0.000001 ? FarPlane : linearDepth(terrainRaw);
             float gap = terrainViewZ - viewZ;
             onTerrain = 1.0 - smoothstep(0.04 + viewZ * 0.012, 0.12 + viewZ * 0.030, gap);
         }
@@ -273,7 +272,7 @@ void main() {
                 float reach = 0.35 + 0.65 * fract(float(i) * 0.618 + spin);
                 vec2 uv2 = texCoord + dir * uvRadius * reach;
                 float d2 = texture(InSampler, uv2).r;
-                if (d2 >= 0.999999) continue;
+                if (d2 <= 0.000001) continue;
                 vec3 dv = viewOffsetAt(uv2, d2) - offset;
                 float dist = length(dv);
 

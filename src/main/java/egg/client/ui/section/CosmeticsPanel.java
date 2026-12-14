@@ -29,8 +29,8 @@ public class CosmeticsPanel {
     private static final String[] CAT_NAMES = {"Все", "Шляпы", "Крылья", "Рюкзаки", "Маски", "Питомцы", "Часы", "Мечи"};
     private static final String[] CAT_KEYS = {"all", "hats", "wings", "backpacks", "masks", "pets", "watches", "swords"};
     private static final float TAB_H = 18;
-    private static final float GAP = 4;
-    private static final float CARD_H = 64;
+    private static final float GAP = 5;
+    private static final float CARD_H = 70;
     private static final float SECTION_H = 20;
     private static int activeFilter;
     private static float scrollOffset;
@@ -66,7 +66,8 @@ public class CosmeticsPanel {
 
     private record Card(String id, String title, Object preview) {}
     private record Section(String key, String name, List<Card> cards) {}
-    private record Area(float x, float y, float w, float h) {
+    private record Area(float x, float y, float w, float h, boolean rail) {
+        Area(float x, float y, float w, float h) { this(x,y,w,h,false); }
         boolean contains(double mx, double my) {
             return mx >= x && mx < x + w && my >= y && my < y + h;
         }
@@ -81,7 +82,7 @@ public class CosmeticsPanel {
         float mainW = w - rightPaneW - 10f;
         Area preview = new Area(x + w - rightPaneW, y, rightPaneW, h);
 
-        Area catalog = new Area(x, y, mainW, h);
+        Area catalog = catalogArea(x, y, mainW, h);
         List<Section> sections = sections();
         float gridTop = gridTop(catalog);
         float gridBottom = gridBottom(catalog);
@@ -94,26 +95,40 @@ public class CosmeticsPanel {
         targetScroll = Math.clamp(targetScroll, 0, maxScroll);
         scrollOffset = Math.clamp(scrollOffset + (targetScroll - scrollOffset) * 0.27f, 0, maxScroll);
 
+        boolean rail = catalog.rail;
+        if (rail) {
+            ClientFont.drawScaled(context, "Каталог", x + 7, y + 6, .9f, ClientFont.SF_BOLD, fade(0xFFABB6CA, alpha));
+            Render2D.drawRoundedRect(context, catalog.x - 6, y + 2, .6f, h - 4, .3f, fade(0x16FFFFFF, alpha));
+        }
         for (int i = 0; i < CAT_NAMES.length; i++) {
             Area tab = tab(catalog, i);
             boolean chosen = activeFilter == i;
             boolean hovered = tab.contains(mouseX, mouseY);
             if (chosen || hovered) {
-                int fill = chosen ? ColorUtil.withAlpha(accent, 54) : 0x16FFFFFF;
+                int fill = chosen ? ColorUtil.withAlpha(accent, 36) : 0x10FFFFFF;
                 Render2D.drawRoundedRect(context, tab.x, tab.y, tab.w, tab.h, 6, fade(fill, alpha));
+            }
+            if (rail) {
+                if (chosen) Render2D.drawRoundedRect(context, tab.x, tab.y + 6, 1.8f, tab.h - 12, .9f, fade(accent, alpha));
+                ClientFont.drawScaled(context, CAT_NAMES[i], tab.x + 8, tab.y + tab.h / 2 - 5, .96f,
+                        ClientFont.SF_MEDIUM, fade(chosen || hovered ? 0xFFFFFFFF : 0xFFACB6C7, alpha));
+                if (i > 0 && equipped(mod.selected(CAT_KEYS[i]))) {
+                    Render2D.drawRoundedRect(context, tab.x + tab.w - 9, tab.y + tab.h/2 - 1.6f, 3.2f, 3.2f, 1.6f, fade(accent, alpha));
+                }
+                continue;
             }
             float size = Math.min(1f, (tab.w - 4f) / ClientFont.getWidth(CAT_NAMES[i], ClientFont.SF_MEDIUM));
             ClientFont.drawCenteredScaled(context, CAT_NAMES[i], tab.x + tab.w / 2, tab.y + tab.h / 2, size,
                     ClientFont.SF_MEDIUM, fade(chosen || hovered ? 0xFFFFFFFF : 0xFFB5BECB, alpha));
         }
-        Render2D.enableScissor(context, x, gridTop, x + mainW, gridBottom);
-        ScreenRectangle clip = new ScreenRectangle((int) x, (int) gridTop, (int) mainW, (int) gridHeight).transformAxisAligned(context.pose());
+        Render2D.enableScissor(context, catalog.x, gridTop, catalog.x + catalog.w, gridBottom);
+        ScreenRectangle clip = new ScreenRectangle((int) catalog.x, (int) gridTop, (int) catalog.w, (int) gridHeight).transformAxisAligned(context.pose());
         float sectionY = gridTop - scrollOffset;
         for (Section section : sections) {
             float sectionBottom = sectionY + sectionHeight(catalog, section);
             if (sectionBottom > gridTop && sectionY < gridBottom) {
-                ClientFont.draw(context, section.name, x + 3, sectionY + 7, ClientFont.SF_BOLD, fade(0xFFF3F5FC, alpha));
-                float countX = x + 9 + ClientFont.getWidth(section.name, ClientFont.SF_BOLD);
+                ClientFont.draw(context, section.name, catalog.x + 2, sectionY + 7, ClientFont.SF_BOLD, fade(0xFFF3F5FC, alpha));
+                float countX = catalog.x + 8 + ClientFont.getWidth(section.name, ClientFont.SF_BOLD);
                 ClientFont.drawScaled(context, Integer.toString(section.cards.size()), countX, sectionY + 8,
                         0.9f, ClientFont.SF_MEDIUM, fade(0xFFA8B2C4, alpha));
                 String selected = mod.selected(section.key);
@@ -144,17 +159,17 @@ public class CosmeticsPanel {
         Area reset = resetAll(catalog);
         int equippedCount = equippedCount(mod);
         ClientFont.drawScaled(context, "Надето  " + equippedCount + " / " + (CAT_KEYS.length - 1),
-                x + 3, reset.y + 5, 0.95f, ClientFont.SF_MEDIUM, fade(0xFFBAC4D3, alpha));
+                catalog.x + 2, reset.y + 5, 0.95f, ClientFont.SF_MEDIUM, fade(0xFFBAC4D3, alpha));
         if (equippedCount > 0) {
             button(context, reset, "Снять всё", mouseX, mouseY, alpha);
         }
 
         float cx = preview.x + preview.w / 2;
         float cy = preview.y + preview.h / 2;
-        int top = fade(ColorUtil.lerp(0xFF141B26, accent, 0.18f), alpha);
-        int bottom = fade(0xFF10151D, alpha);
-        Render2D.drawGradientRect(context, preview.x, y, preview.w, h, 9, top, top, bottom, bottom);
-        Render2D.drawRoundedOutline(context, preview.x, y, preview.w, h, 9, 0.65f, fade(0x21FFFFFF, alpha));
+        int top = fade(ColorUtil.lerp(0xFF101522, accent, 0.085f), alpha);
+        int bottom = fade(0xFF090C13, alpha);
+        Render2D.drawGradientRect(context, preview.x, y, preview.w, h, 12, top, top, bottom, bottom);
+        Render2D.drawRoundedOutline(context, preview.x, y, preview.w, h, 12, 0.65f, fade(0x21FFFFFF, alpha));
         Area resetView = resetView(preview);
         if (preview.w >= 130) {
             ClientFont.draw(context, "Примерка", preview.x + 10, y + 11, ClientFont.SF_BOLD, fade(0xFFF5F7FF, alpha));
@@ -167,10 +182,12 @@ public class CosmeticsPanel {
         float baseSize = Math.min(boxH * 0.395f, boxW * 0.60f);
         if (equipped(mod.selected("wings"))) baseSize = Math.min(baseSize, boxW * 0.39f);
         if (mc.player != null && baseSize > 4f) {
-            Render2D.drawCircleShadow(context, cx, centerY, baseSize * 0.45f, baseSize * 0.5f,
-                    fade(ColorUtil.withAlpha(accent, 68), alpha));
-            Render2D.drawRoundedRect(context, cx - baseSize * 0.46f, centerY + baseSize * 0.88f, baseSize * 0.92f,
-                    4, 2, fade(0x54000000, alpha));
+            Render2D.drawCircleShadow(context, cx, centerY, baseSize * 0.32f, baseSize * 0.55f,
+                    fade(ColorUtil.withAlpha(accent, 38), alpha));
+            float floor = centerY + baseSize * .94f;
+            Render2D.drawRoundedRect(context, cx - baseSize * .56f, floor - 3, baseSize * 1.12f, 6, 3, fade(0x7004070B, alpha));
+            Render2D.drawRoundedOutline(context, cx - baseSize * .56f, floor - 3, baseSize * 1.12f, 6, 3, .65f,
+                    fade(ColorUtil.withAlpha(accent, 84), alpha));
             Render2D.enableScissor(context, cx - boxW / 2, centerY - boxH / 2, cx + boxW / 2, centerY + boxH / 2);
 
             Matrix3x2f mat = Render2D.getMatrix(context);
@@ -214,7 +231,7 @@ public class CosmeticsPanel {
         else if (mc.player == null) {
             ClientFont.drawCenteredScaled(context, "Войдите в мир", cx, cy, 0.9f, ClientFont.SF_MEDIUM, fade(0xFFBBC6D7, alpha));
         }
-        String hint = preview.w >= 144 ? "Зажмите ЛКМ для поворота" : "Поворот · ЛКМ";
+        String hint = "ЛКМ  ·  Вращать модель";
         ClientFont.drawCenteredScaled(context, hint, cx, y + h - 13, 0.88f, ClientFont.SF_MEDIUM, fade(0xFFB6C0D3, alpha));
     }
 
@@ -253,8 +270,7 @@ public class CosmeticsPanel {
         }
 
 
-        Area catalog = new Area(x, y, mainW, h);
-        if (!catalog.contains(mouseX, mouseY)) return false;
+        Area catalog = catalogArea(x, y, mainW, h);
 
         for (int i = 0; i < CAT_NAMES.length; i++) {
             if (tab(catalog, i).contains(mouseX, mouseY)) {
@@ -267,6 +283,7 @@ public class CosmeticsPanel {
             }
         }
 
+        if (!catalog.contains(mouseX, mouseY)) return false;
         if (resetAll(catalog).contains(mouseX, mouseY) && equippedCount(mod) > 0) {
             mod.clearAll();
             GuiSoundManager.playClick();
@@ -335,17 +352,18 @@ public class CosmeticsPanel {
     private static void drawCard(GuiGraphicsExtractor context, Card item, Area bounds, ScreenRectangle clip, boolean selected,
                                  boolean hovered, float alpha, int accent) {
         float x = bounds.x, y = bounds.y, w = bounds.w;
-        float cx = x + w / 2f, cy = y + 23f;
-        int fill = selected ? ColorUtil.lerp(0xFF18202B, accent, 0.23f) : hovered ? 0xFF27313D : 0xFF182029;
-        Render2D.drawRoundedRect(context, x, y, w, bounds.h, 8, fade(fill, alpha));
-        int border = selected ? accent : hovered ? 0x48FFFFFF : 0x12FFFFFF;
-        Render2D.drawRoundedOutline(context, x, y, w, bounds.h, 8, selected ? 1f : 0.55f, fade(border, alpha));
+        float cx = x + w / 2f, cy = y + 24f;
+        int fill = selected ? ColorUtil.lerp(0xFF141A24, accent, 0.16f) : hovered ? 0xFF252D39 : 0xFF181E27;
+        int bottom = selected ? ColorUtil.lerp(0xFF0F131B, accent, .06f) : 0xFF0F141C;
+        Render2D.drawGradientRect(context, x, y, w, bounds.h, 9, fade(fill,alpha), fade(fill,alpha), fade(bottom,alpha), fade(bottom,alpha));
+        int border = selected ? ColorUtil.withAlpha(accent,180) : hovered ? 0x45FFFFFF : 0x10FFFFFF;
+        Render2D.drawRoundedOutline(context, x, y, w, bounds.h, 9, selected ? .9f : .5f, fade(border, alpha));
         if (selected) {
             Render2D.drawRoundedRect(context, x + w - 16, y + 4, 12, 12, 6, fade(accent, alpha));
             Draw2DProcessor.INSTANCE.a(Render2D.getMatrix(context), DynamicGuiTextures.getCheckmark(10),
                     x + w - 15, y + 5, 10, 10, 0f, fade(0xFF0C1119, alpha));
         }
-        float size = Math.min(36f, w - 10);
+        float size = Math.min(hovered ? 40f : 37f, w - 12);
         float iconX = cx - size / 2, iconY = cy - size / 2;
         switch (item.preview) {
             case SwordStyle sword -> {
@@ -364,15 +382,15 @@ public class CosmeticsPanel {
         if (ClientFont.getWidth(name, ClientFont.SF_MEDIUM) * 0.94f > textWidth && name.contains(" ")) {
             int split = name.indexOf(' ', name.length() / 2);
             if (split < 0) split = name.lastIndexOf(' ');
-            drawName(context, name.substring(0, split), cx, y + 48, textWidth, textColor);
-            drawName(context, name.substring(split + 1), cx, y + 57, textWidth, textColor);
+            drawName(context, name.substring(0, split), cx, y + 51, textWidth, textColor);
+            drawName(context, name.substring(split + 1), cx, y + 61, textWidth, textColor);
         } else {
-            drawName(context, name, cx, y + 53, textWidth, textColor);
+            drawName(context, name, cx, y + 56, textWidth, textColor);
         }
     }
 
     private static void drawName(GuiGraphicsExtractor context, String text, float cx, float cy, float width, int color) {
-        float scale = Math.min(0.98f, width / Math.max(1, ClientFont.getWidth(text, ClientFont.SF_MEDIUM)));
+        float scale = Math.min(0.9f, width / Math.max(1, ClientFont.getWidth(text, ClientFont.SF_MEDIUM)));
         ClientFont.drawCenteredScaled(context, text, cx, cy, scale, ClientFont.SF_MEDIUM, color);
     }
 
@@ -384,17 +402,30 @@ public class CosmeticsPanel {
         return new Area(preview.x + preview.w - 53, preview.y + 7, 46, 18);
     }
 
+    private static Area catalogArea(float x, float y, float w, float h) {
+        return w >= 346 && h >= 212 ? new Area(x + 84, y, w - 84, h, true) : new Area(x,y,w,h);
+    }
+
+    private static boolean hasRail(Area catalog) {
+        return catalog.rail;
+    }
+
     private static int tabsPerRow(Area catalog) {
         return catalog.w >= 350 ? 8 : 4;
     }
 
     private static Area tab(Area catalog, int index) {
+        if (hasRail(catalog)) {
+            float step = Math.min(27, (catalog.h - 22) / CAT_NAMES.length);
+            return new Area(catalog.x - 84, catalog.y + 21 + index * step, 72, step - 3);
+        }
         int n = tabsPerRow(catalog);
         float width = (catalog.w - 2 * (n - 1)) / n;
         return new Area(catalog.x + index % n * (width + 2), catalog.y + index / n * (TAB_H + 2), width, TAB_H);
     }
 
     private static float gridTop(Area catalog) {
+        if (hasRail(catalog)) return catalog.y;
         return catalog.y + (CAT_NAMES.length / tabsPerRow(catalog)) * (TAB_H + 2) + 2;
     }
 
@@ -468,7 +499,7 @@ public class CosmeticsPanel {
     }
 
     public static boolean mouseScrolled(double mouseX, double mouseY, double amount, float contentX, float contentY, float contentW, float contentH) {
-        Area catalog = new Area(contentX, contentY, contentW - previewWidth(contentW) - 10, contentH);
+        Area catalog = catalogArea(contentX, contentY, contentW - previewWidth(contentW) - 10, contentH);
         if (!catalog.contains(mouseX, mouseY) || mouseY < gridTop(catalog) || mouseY >= gridBottom(catalog)) return false;
         targetScroll -= (float) (amount * (CARD_H + GAP) * 0.65f);
         targetScroll = Math.clamp(targetScroll, 0.0f, maxScroll);

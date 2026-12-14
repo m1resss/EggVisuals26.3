@@ -148,7 +148,7 @@ public class ViewModel extends Module {
 
         if (action == 1) {
 
-            if (isMouseOverChat(mouseX, mouseY) || egg.client.ui.HudEditorScreen.overChatButton(mouseX,mouseY)) {
+            if (isMouseOverChat(mouseX, mouseY)) {
                 return false;
             }
 
@@ -188,7 +188,7 @@ public class ViewModel extends Module {
         float mouseX = (float) mc.mouseHandler.xpos() * (float) mc.getWindow().getGuiScaledWidth() / (float) mc.getWindow().getScreenWidth();
         float mouseY = (float) mc.mouseHandler.ypos() * (float) mc.getWindow().getGuiScaledHeight() / (float) mc.getWindow().getScreenHeight();
 
-        if (isMouseOverChat(mouseX, mouseY) || egg.client.ui.HudEditorScreen.overChatButton(mouseX,mouseY)) {
+        if (isMouseOverChat(mouseX, mouseY)) {
             return false;
         }
 

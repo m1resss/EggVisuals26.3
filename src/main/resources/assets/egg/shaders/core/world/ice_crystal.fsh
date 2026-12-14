@@ -19,17 +19,14 @@ float noise2(vec2 p) {
 
 void main() {
     float edgeDist = min(min(texCoord.x, 1.0 - texCoord.x), min(texCoord.y, 1.0 - texCoord.y));
-    float rim = 1.0 - smoothstep(0.0, 0.085, edgeDist);
-    float vGrad = smoothstep(0.0, 1.0, texCoord.y);
-    float cloud = noise2(texCoord * vec2(6.0, 11.0));
-
-    vec2 spCoord = texCoord * vec2(9.0, 18.0);
-    vec2 spCell = floor(spCoord);
-    vec2 spFrac = fract(spCoord) - 0.5;
-    float speckle = step(0.83, hash2(spCell)) * (1.0 - smoothstep(0.14, 0.34, length(spFrac)));
-
-    vec3 baseIce = mix(vertexColor.rgb, vec3(0.86, 0.97, 1.0), vGrad * 0.38 + cloud * 0.16);
-    vec3 litIce = mix(baseIce, vec3(0.96, 1.0, 1.0), rim * 0.55 + speckle * 0.72);
-    float alpha = clamp(vertexColor.a * (0.76 + 0.18 * rim + 0.12 * speckle), 0.0, 1.0);
-    fragColor = vec4(litIce, alpha);
+    float aa = min(0.06,0.5*fwidth(edgeDist));
+    float rim = 1.0-smoothstep(0.0,0.038+aa,edgeDist);
+    vec2 q = vec2(texCoord.x-0.32*texCoord.y,texCoord.y);
+    float cloud = noise2(q*vec2(4.0,2.6));
+    float veins = noise2(q*vec2(26.0,4.0)+cloud*1.7);
+    float silk = smoothstep(0.59,0.92,veins)*cloud;
+    float glint = 1.0-smoothstep(0.0,0.046+aa,abs(q.x-0.38+0.10*cloud));
+    vec3 ice = vertexColor.rgb * mix(vec3(0.44,0.70,0.86),vec3(1.0),cloud*0.55+texCoord.y*0.45);
+    ice += vec3(0.71,0.91,1.0)*(0.29*silk+0.18*glint+rim*(0.18+0.40*cloud));
+    fragColor = vec4(ice,vertexColor.a*(0.52+0.24*cloud+0.22*rim+0.12*silk));
 }

@@ -53,6 +53,14 @@ public class RollingNumber {
         return currentVal;
     }
 
+    public float visibleWidth(float size) {
+        float width = Fonts.d.a(currentVal, size);
+        if (System.currentTimeMillis() - changeTime < durationMs && !prevVal.equals(currentVal)) {
+            width = Math.max(width, Fonts.d.a(prevVal, size));
+        }
+        return width;
+    }
+
     public void render(Matrix3x2f mat, float x, float y, float size, int color, float alphaFactor) {
         renderWithSuffix(mat, x, y, size, color, alphaFactor, "");
     }

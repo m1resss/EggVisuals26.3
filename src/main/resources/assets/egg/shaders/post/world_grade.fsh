@@ -28,8 +28,7 @@ layout(location = 0) in vec2 texCoord;
 layout(location = 0) out vec4 fragColor;
 
 float linearDepth(float depth) {
-    float ndc = depth * 2.0 - 1.0;
-    return 2.0 * NearPlane * FarPlane / (FarPlane + NearPlane - ndc * (FarPlane - NearPlane));
+    return (NearPlane * FarPlane) / (NearPlane + clamp(depth, 0.0, 1.0) * (FarPlane - NearPlane));
 }
 
 float linear_fog_value(float vertexDistance, float fogStart, float fogEnd) {
@@ -53,7 +52,7 @@ vec3 grade(vec3 color) {
 void main() {
     vec4 source = texture(InSampler, texCoord);
     float depth = texture(DepthSampler, texCoord).r;
-    if (depth >= 0.999999) {
+    if (depth <= 0.000001) {
         fragColor = source;
         return;
     }

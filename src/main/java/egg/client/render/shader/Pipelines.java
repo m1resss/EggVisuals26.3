@@ -112,6 +112,23 @@ public final class Pipelines {
             .build()
     );
 
+    public static final RenderPipeline JUMP_FROST = register(
+        RenderPipelineBuilder.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "pipeline/jump_frost"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/jump_caustic"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/jump_frost"))
+            .withSampler("Sampler0")
+            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+            .withUniform("CausticUniforms", UniformType.UNIFORM_BUFFER)
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withDepthTestFunction(CompareOp.GREATER_THAN_OR_EQUAL)
+            .withDepthWrite(false)
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, PrimitiveTopology.QUADS)
+            .build()
+    );
+
     public static final RenderPipeline PEARL_RIFT = register(
         RenderPipelineBuilder.builder()
             .withLocation(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "pipeline/pearl_rift"))
@@ -402,13 +419,28 @@ public final class Pipelines {
     public static final RenderPipeline TARGET_CHAINS = register(
         RenderPipelineBuilder.builder()
             .withLocation(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "pipeline/target_chains"))
-            .withVertexShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/jump_caustic"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/target_chain"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/target_chain"))
             .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
             .withUniform("Projection", UniformType.UNIFORM_BUFFER)
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(CompareOp.GREATER_THAN_OR_EQUAL)
             .withDepthWrite(true)
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL, PrimitiveTopology.QUADS)
+            .build()
+    );
+
+    public static final RenderPipeline CHAIN_HALO = register(
+        RenderPipelineBuilder.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "pipeline/chain_halo"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/jump_caustic"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/chain_halo"))
+            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+            .withBlend(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE))
+            .withDepthTestFunction(CompareOp.GREATER_THAN_OR_EQUAL)
+            .withDepthWrite(false)
             .withCull(false)
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, PrimitiveTopology.QUADS)
             .build()
@@ -588,13 +620,45 @@ public final class Pipelines {
             .build()
     );
 
-    public static final RenderPipeline TRAIL_NEW_YEAR = register(
+    public static final RenderPipeline TRAIL_WINTER = register(
         RenderPipelineBuilder.builder()
-            .withLocation(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "pipeline/trail_new_year"))
+            .withLocation(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "pipeline/trail_winter"))
             .withVertexShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/jump_caustic"))
-            .withFragmentShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/trail_newyear"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/trail_winter"))
             .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
             .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withDepthTestFunction(CompareOp.GREATER_THAN_OR_EQUAL)
+            .withDepthWrite(false)
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, PrimitiveTopology.QUADS)
+            .build()
+    );
+
+    public static final RenderPipeline MAMA_BIRD = register(
+        RenderPipelineBuilder.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "pipeline/mama_bird"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/jump_caustic"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/mama_bird"))
+            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+            .withSampler("Sampler0")
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withDepthTestFunction(CompareOp.GREATER_THAN_OR_EQUAL)
+            .withDepthWrite(false)
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, PrimitiveTopology.QUADS)
+            .build()
+    );
+
+    public static final RenderPipeline ICE_RIME = register(
+        RenderPipelineBuilder.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "pipeline/ice_rime"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/jump_caustic"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(EggClient.MOD_ID, "core/world/ice_rime"))
+            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+            .withSampler("Sampler0")
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(CompareOp.GREATER_THAN_OR_EQUAL)
             .withDepthWrite(false)

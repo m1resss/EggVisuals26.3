@@ -88,6 +88,9 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
             state.scoreText = null;
         }
 
+        if (entity instanceof net.minecraft.world.entity.player.Player wearer && Globals.wearsCape(wearer)) {
+            state.showCape = false;
+        }
         Globals globals = ModuleManager.getInstance().getModule(Globals.class);
         if (globals != null && globals.isEnabled() && globals.isInNametag() && ((entity instanceof Entity ent && Globals.isEggUser(ent)) || Globals.isEggUser(state))) {
             String cleanName = (entity != null) ? entity.getScoreboardName() : Globals.extractCleanName(state);

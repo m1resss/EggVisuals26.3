@@ -29,9 +29,12 @@ public class JumpCircles extends Module {
     private static JumpCircles instance;
 
     private static final String STYLE_CAUSTIC = "Каустика";
+    private static final String STYLE_FROST = "Иней";
+    private static final net.minecraft.resources.Identifier FROST_TEXTURE =
+            net.minecraft.resources.Identifier.fromNamespaceAndPath("egg", "textures/world/frost_field.png");
     private static final String STYLE_PHASE = "Фаза";
 
-    private final ModeSetting style = new ModeSetting("Стиль", STYLE_PHASE, "Визуальный стиль круга при прыжке", STYLE_PHASE, STYLE_CAUSTIC);
+    private final ModeSetting style = new ModeSetting("Стиль", STYLE_FROST, "Визуальный стиль круга при прыжке", STYLE_FROST, STYLE_PHASE, STYLE_CAUSTIC);
     private final SliderSetting maxRadius = new SliderSetting("Размер", 2.2, 1.0, 6.0, 0.1, "Максимальный радиус раскрытия круга");
     private final SliderSetting expandSpeed = new SliderSetting("Скорость", 1.0, 0.4, 3.0, 0.1, "Скорость раскрытия круга");
     private final SliderSetting dispersion = new SliderSetting("Дисперсия", 1.0, 0.0, 2.5, 0.1, "Сила хроматической аберрации и расщепления лучей");
@@ -39,6 +42,7 @@ public class JumpCircles extends Module {
     private final ModeSetting palette = new ModeSetting("Палитра", "Акцент темы", "Акцент темы", "Радужная", "Кастомная");
     private final ColorSetting customColor = new ColorSetting("Цвет", 0xFF64B5F6, "Пользовательский цвет свечения");
     private final SliderSetting twist = new SliderSetting("Закручивание", 0.85, -2.0, 2.0, 0.05, "Угол поворота и закручивания эффекта");
+    private final SliderSetting iceCount = new SliderSetting("Льдинки", 36, 0, 64, 1, "Количество искр над веточками инея");
     private final SliderSetting lifetime = new SliderSetting("Время жизни", 1.1, 0.5, 3.0, 0.1, "Длительность анимации круга в секундах");
 
     private final List<CausticCircle> circles = new ArrayList<>();
@@ -46,7 +50,7 @@ public class JumpCircles extends Module {
     private double lastGroundY = 0.0;
     private long lastFrameNanos = 0L;
 
-    private final ByteBufferBuilder allocCaustic = createReusableAllocator(4096);
+    private final ByteBufferBuilder allocCaustic = createReusableAllocator(8192);
 
     private static ByteBufferBuilder createReusableAllocator(int size) {
         return new ByteBufferBuilder(size) {
@@ -62,6 +66,7 @@ public class JumpCircles extends Module {
         final float maxLife;
         final float maxRadius;
         final float timeOffset;
+        FrostSparkles sparkles;
         float age = 0.0f;
 
         CausticCircle(double x, double y, double z, float maxLife, float maxRadius, float timeOffset) {
@@ -80,12 +85,14 @@ public class JumpCircles extends Module {
     }
 
     public JumpCircles() {
-        super("Jump Circles", "Призматическая каустика затмения с хроматической дисперсией при прыжке", Category.ESP);
+        super("Jump Circles", "Световые круги в точке прыжка", Category.ESP);
         instance = this;
 
         this.customColor.setVisible(() -> "Кастомная".equals(this.palette.get()));
+        iceCount.setVisible(() -> style.is(STYLE_FROST));
+        this.twist.setVisible(() -> !style.is(STYLE_FROST));
         this.dispersion.setVisible(() -> STYLE_CAUSTIC.equals(this.style.get()));
-        this.brightness.setVisible(() -> STYLE_CAUSTIC.equals(this.style.get()));
+        this.brightness.setVisible(() -> !STYLE_PHASE.equals(this.style.get()));
 
         addSettings(
             this.style,
@@ -96,6 +103,7 @@ public class JumpCircles extends Module {
             this.palette,
             this.customColor,
             this.twist,
+            iceCount,
             this.lifetime
         );
     }
@@ -209,11 +217,15 @@ public class JumpCircles extends Module {
             buf.addVertex(rx + curR, ry, rz + curR).setUv( 1.0f,  1.0f).setColor(0xFFFFFFFF);
             buf.addVertex(rx + curR, ry, rz - curR).setUv( 1.0f, -1.0f).setColor(0xFFFFFFFF);
 
+            if (style.is(STYLE_FROST) && iceCount.getValueFloat()>0) {
+                if (c.sparkles == null) c.sparkles = new FrostSparkles(c.timeOffset,curR,Math.round(iceCount.getValueFloat()));
+                c.sparkles.emit(buf,camera,rx,ry,rz,prog);
+            }
             MeshData built = buf.build();
             if (built != null) {
                 CausticUniforms u = new CausticUniforms(
                     prog,
-                    c.timeOffset + c.age * 1.2f,
+                    style.is(STYLE_FROST) ? c.timeOffset : c.timeOffset + c.age * 1.2f,
                     disp,
                     bright,
                     accentR, accentG, accentB, accentWeight,
@@ -222,9 +234,14 @@ public class JumpCircles extends Module {
                     0.0f, 0.0f
                 );
                 GpuBufferSlice slice = CausticUniformStorage.write(u);
-                var pipeline = STYLE_PHASE.equals(this.style.get()) ? Pipelines.JUMP_PHASE : Pipelines.JUMP_CAUSTIC;
-                String label = STYLE_PHASE.equals(this.style.get()) ? "jump phase" : "jump caustic";
-                MeshDrawUtil.drawWithUniform(pipeline, built, label, "CausticUniforms", slice);
+                if (style.is(STYLE_FROST)) {
+                    var ice = Minecraft.getInstance().getTextureManager().getTexture(FROST_TEXTURE);
+                    MeshDrawUtil.drawWithTextureAndUniform(Pipelines.JUMP_FROST, built, "jump frost",
+                            ice.getTextureView(), ice.getSampler(), "CausticUniforms", slice);
+                } else {
+                    var pipeline = style.is(STYLE_PHASE) ? Pipelines.JUMP_PHASE : Pipelines.JUMP_CAUSTIC;
+                    MeshDrawUtil.drawWithUniform(pipeline, built, "jump circle", "CausticUniforms", slice);
+                }
             }
             this.allocCaustic.discard();
         }

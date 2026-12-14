@@ -17,7 +17,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.Util;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -57,8 +57,9 @@ public final class WorldWeatherParticles {
     private long lastFrame;
     private double animationTime;
     private final Map<Integer, Step> lastSteps = new HashMap<>();
-    private SoundInstance rainSound;
-    private long nextRainSound;
+    private RainLoopSound rainLayerA;
+    private RainLoopSound rainLayerB;
+    private long rainStartMillis;
 
     public void reset() {
         snow.close();
@@ -72,29 +73,113 @@ public final class WorldWeatherParticles {
     }
 
     private void stopRain(Minecraft client) {
-        if (rainSound != null) client.getSoundManager().stop(rainSound);
-        rainSound = null;
-        nextRainSound = 0;
+        if (rainLayerA != null) {
+            rainLayerA.fadeOutNow();
+            client.getSoundManager().stop(rainLayerA);
+            rainLayerA = null;
+        }
+        if (rainLayerB != null) {
+            rainLayerB.fadeOutNow();
+            client.getSoundManager().stop(rainLayerB);
+            rainLayerB = null;
+        }
+        rainStartMillis = 0L;
     }
 
     public void tickRainAudio(Minecraft client, float rainfall, long now) {
         Camera camera = client.gameRenderer.mainCamera();
         if (rainfall < 0.05f || camera.getFluidInCamera() != FogType.NONE) {
-            stopRain(client);
+            if (rainLayerA != null) {
+                rainLayerA.setTarget(0.0f, 0.92f);
+                if (rainLayerA.isStopped() || (now - rainStartMillis > 700 && !client.getSoundManager().isActive(rainLayerA))) {
+                    rainLayerA = null;
+                }
+            }
+            if (rainLayerB != null) {
+                rainLayerB.setTarget(0.0f, 0.92f);
+                if (rainLayerB.isStopped() || (now - rainStartMillis > 1700 && !client.getSoundManager().isActive(rainLayerB))) {
+                    rainLayerB = null;
+                }
+            }
+            if (rainLayerA == null && rainLayerB == null) rainStartMillis = 0L;
             return;
         }
-        if (client.isPaused() || now < nextRainSound
-                || (rainSound != null && client.getSoundManager().isActive(rainSound))) return;
+        if (client.isPaused()) return;
 
         Vec3 eye = camera.position();
         boolean outside = client.level.canSeeSky(BlockPos.containing(eye));
-        SoundEvent event = outside ? SoundEvents.WEATHER_RAIN : SoundEvents.WEATHER_RAIN_ABOVE;
-        float volume = Math.min(1, rainfall) * (outside ? 0.58f : 0.27f);
-        float pitch = 0.9f + random.nextFloat() * 0.2f;
-        rainSound = new SimpleSoundInstance(event, SoundSource.WEATHER, volume, pitch, SoundInstance.createUnseededRandom(),
-                eye.x + random.nextDouble(-2, 2), eye.y + 1, eye.z + random.nextDouble(-2, 2));
-        client.getSoundManager().play(rainSound);
-        nextRainSound = now + 850 + random.nextInt(901);
+        // Split across 2 staggered overlapping loops so the 2s ogg fade seams completely disappear
+        float targetVol = Mth.clamp(rainfall, 0.15f, 1.0f) * (outside ? 0.21f : 0.085f);
+        float basePitch = outside ? 1.0f : 0.85f;
+
+        boolean aMissing = rainLayerA == null || rainLayerA.isStopped()
+                || (now - rainStartMillis > 700 && !client.getSoundManager().isActive(rainLayerA));
+        if (aMissing) {
+            rainLayerA = new RainLoopSound(targetVol, basePitch * 0.98f);
+            client.getSoundManager().play(rainLayerA);
+            rainStartMillis = now;
+        } else {
+            rainLayerA.setTarget(targetVol, basePitch * 0.98f);
+        }
+
+        // Start second staggered layer ~950ms after layer A to mask the loop boundary
+        if (now - rainStartMillis >= 950L) {
+            boolean bMissing = rainLayerB == null || rainLayerB.isStopped()
+                    || (now - rainStartMillis > 1700 && !client.getSoundManager().isActive(rainLayerB));
+            if (bMissing) {
+                rainLayerB = new RainLoopSound(targetVol, basePitch * 1.02f);
+                client.getSoundManager().play(rainLayerB);
+            } else {
+                rainLayerB.setTarget(targetVol, basePitch * 1.02f);
+            }
+        } else if (rainLayerB != null) {
+            rainLayerB.setTarget(targetVol, basePitch * 1.02f);
+        }
+    }
+
+    private static final class RainLoopSound extends AbstractTickableSoundInstance {
+        private float targetVolume;
+        private float targetPitch;
+
+        RainLoopSound(float initialTargetVolume, float initialPitch) {
+            super(SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, SoundInstance.createUnseededRandom());
+            this.looping = true;
+            this.delay = 0;
+            this.attenuation = Attenuation.NONE;
+            this.relative = true;
+            this.x = 0.0;
+            this.y = 0.0;
+            this.z = 0.0;
+            this.volume = 0.01f;
+            this.pitch = initialPitch;
+            this.targetVolume = initialTargetVolume;
+            this.targetPitch = initialPitch;
+        }
+
+        void setTarget(float volume, float pitch) {
+            this.targetVolume = volume;
+            this.targetPitch = pitch;
+        }
+
+        void fadeOutNow() {
+            this.targetVolume = 0.0f;
+            this.stop();
+        }
+
+        @Override
+        public boolean canStartSilent() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            this.volume += (this.targetVolume - this.volume) * 0.18f;
+            this.pitch += (this.targetPitch - this.pitch) * 0.15f;
+            if (this.targetVolume <= 0.001f && this.volume <= 0.005f) {
+                this.volume = 0.0f;
+                this.stop();
+            }
+        }
     }
 
     public void thunder(Minecraft client, float strength) {

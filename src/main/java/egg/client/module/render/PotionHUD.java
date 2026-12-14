@@ -1,6 +1,4 @@
 package egg.client.module.render;
-import egg.client.render.hud.WidgetLayout;
-import egg.client.render.hud.TargetLayout.Spec;
 
 import egg.client.config.ConfigManager;
 import egg.client.util.IStatusEffectInstance;
@@ -36,30 +34,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 
-public class PotionHUD extends Module implements WidgetLayout.Editable {
-    private final WidgetLayout layout = new WidgetLayout(this,152,44,1,
-            new Spec("Заголовок",8,4,91,12),
-            new Spec("Иконка",8,22,15,15),
-            new Spec("Эффект",28,23,77,13),
-            new Spec("Таймер",108,23,37,13));
-    @Override public WidgetLayout parts(){return layout;}
-    @Override public void previewParts(GuiGraphicsExtractor context,float x,float y,float zoom){
-        layout.preview(x,y,zoom,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-        drawEffect(context,0,createDummyEffects().getFirst(),1);
-    }
-    private void drawEffect(GuiGraphicsExtractor g,int row,MobEffectInstance effect,float alpha){
-        if(row==0)layout.cell(0,0).text("Эффекты",10,ColorUtil.withAlphaFloat(0xFFFFFFFF,layout.alpha),false);
-        var c=layout.cell(1,row);
-        if(c.visible()){
-            var icon=net.minecraft.client.gui.Hud.getMobEffectSprite(effect.getEffect());
-            if(icon!=null)g.blitSprite(RenderPipelines.GUI_TEXTURED,icon,Math.round(c.x()),Math.round(c.y()),
-                    Math.round(c.w()),Math.round(c.h()),ColorUtil.withAlphaFloat(0xFFFFFFFF,alpha));
-        }
-        layout.cell(2,row).text(formatEffectName(effect),10,ColorUtil.withAlphaFloat(isHarmful(effect)?0xFFFF7184:0xFFF2F5FE,alpha),false);
-        layout.cell(3,row).text(formatTimer(effect),9.5f,ColorUtil.withAlphaFloat(effect.getDuration()>0 && effect.getDuration()<=100?
-                0xFFFFB876:0xFFCED8ED,alpha),true);
-    }
-
+public class PotionHUD extends Module {
     private static PotionHUD instance;
 
     public static PotionHUD getInstance() {
@@ -115,7 +90,7 @@ public class PotionHUD extends Module implements WidgetLayout.Editable {
         posX.setVisible(() -> false);
         posY.setVisible(() -> false);
 
-        contextMenu.addMode("Вид", () -> style.get(), () -> { layout.custom.set(false); style.cycle(); });
+        contextMenu.addMode("Вид", () -> style.get(), () -> { style.cycle(); });
         contextMenu.addMode("Формат", () -> timerFormat.get(), () -> timerFormat.cycle());
         contextMenu.addToggle("Цифры", () -> showDigits.isEnabled(), () -> showDigits.toggle());
 
@@ -135,7 +110,7 @@ public class PotionHUD extends Module implements WidgetLayout.Editable {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return;
 
-        boolean inChat = (mc.gui.screen() instanceof ChatScreen || mc.gui.screen() instanceof egg.client.ui.HudEditorScreen);
+        boolean inChat = (mc.gui.screen() instanceof ChatScreen);
         List<MobEffectInstance> currentEffects = collectEffects(mc);
         if (currentEffects.isEmpty() && inChat) {
             currentEffects = createDummyEffects();
@@ -156,16 +131,6 @@ public class PotionHUD extends Module implements WidgetLayout.Editable {
         float combatScale = iface != null ? iface.getCombatScaleFactor("potions") : 1.0f;
         float s = scale.getValueFloat() * combatScale;
 
-        if(layout.custom.get()){
-            layout.place(posX.getValueFloat(),posY.getValueFloat(),s,
-                    animatedPotions.size(),false,combatAlpha,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-            lastX=layout.x; lastY=layout.y; lastW=layout.w; lastH=layout.h;
-            int row=0;
-            for(AnimatedPotion ap:animatedPotions)
-                drawEffect(context,row++,ap.instance,combatAlpha*ap.anim.getValue());
-            DrawBatcher.flushPending();
-            return;
-        }
         if ("Капсулы".equalsIgnoreCase(style.get())) {
             renderCapsulesMode(context, mc, s, combatAlpha);
         } else {

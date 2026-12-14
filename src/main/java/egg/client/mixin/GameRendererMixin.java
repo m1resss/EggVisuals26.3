@@ -206,13 +206,6 @@ public abstract class GameRendererMixin {
         ScissorUtil.reset();
         if (egg.client.render.shader.GlStateSnapshot.isOpenGl()) com.mojang.renderpearl.backend.opengl.GlStateManager._disableScissorTest();
         com.mojang.blaze3d.systems.RenderSystem.disableScissorForRenderTypeDraws();
-
-
-        egg.client.module.misc.Rollback rollback = ModuleManager.getInstance().getModule(egg.client.module.misc.Rollback.class);
-        if (rollback != null) {
-            rollback.captureFrame(mc);
-            rollback.renderOverlay(mc);
-        }
     }
 
 }

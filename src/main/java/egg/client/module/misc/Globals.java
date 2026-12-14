@@ -31,6 +31,8 @@ public class Globals extends Module {
     private final BooleanSetting inTab = new BooleanSetting("В табе", true, "Отображать яйцо перед никами в табе");
     private final BooleanSetting inNametag = new BooleanSetting("Над головой", true, "Отображать яйцо в неймтегах над головой");
     private final ModeSetting iconPosition = new ModeSetting("Позиция яйца", "Перед ником", "Где отображать значок яйца", "Перед ником", "В начале строки");
+    private final BooleanSetting dynamicCape = new BooleanSetting("Dynamic Cape", false,
+            "Носить плащ Egg Visuals и видеть плащи других пользователей Globals");
     private final BooleanSetting cosmetics = new BooleanSetting("Косметика", true, "Отображать косметику других пользователей Egg Visuals");
 
     private final GlobalsNetClient netClient;
@@ -49,7 +51,7 @@ public class Globals extends Module {
         super("Globals", "Показывает значок перед никами других пользователей и их украшения", Category.MISC);
         instance = this;
         this.netClient = new GlobalsNetClient(this);
-        addSettings(showSelf, inTab, inNametag, iconPosition, cosmetics);
+        addSettings(showSelf, inTab, inNametag, iconPosition, cosmetics, dynamicCape);
     }
 
     public static Globals getInstance() {
@@ -70,6 +72,18 @@ public class Globals extends Module {
 
     public String getIconPosition() {
         return iconPosition.get();
+    }
+
+    public boolean hasDynamicCape() {
+        return isEnabled() && dynamicCape.get();
+    }
+
+    public static boolean wearsCape(Player player) {
+        Globals g = getInstance();
+        if (g == null || !g.hasDynamicCape() || player.isInvisible() || player.isSpectator()
+                || player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.minecraft.world.item.Items.ELYTRA)) return false;
+        return player == Minecraft.getInstance().player
+                || (isEggUser(player) && "1".equals(getPlayerCosmetics(player).get("cape")));
     }
 
     public boolean isCosmeticsEnabled() {
@@ -127,9 +141,8 @@ public class Globals extends Module {
                 String myUuid = mc.player.getStringUUID();
                 File runDir = mc.gameDirectory;
                 CosmeticsModule mod = CosmeticsModule.getInstance();
-                JsonObject cObj = null;
-                if (mod != null && mod.isEnabled()) {
-                    cObj = new JsonObject();
+                JsonObject cObj = new JsonObject();
+                if (mod != null && mod.isEnabled() && isCosmeticsEnabled()) {
                     cObj.addProperty("wings", mod.getSelectedWingId());
                     cObj.addProperty("backpacks", mod.getSelectedBackpackId());
                     cObj.addProperty("hats", mod.getSelectedHatId());
@@ -137,6 +150,7 @@ public class Globals extends Module {
                     cObj.addProperty("pets", mod.getSelectedPetId());
                     cObj.addProperty("sword", mod.selectedSword());
                 }
+                cObj.addProperty("cape", hasDynamicCape() ? "1" : "0");
                 final JsonObject finalCObj = cObj;
                 CompletableFuture.runAsync(() -> {
                     try {
@@ -281,6 +295,7 @@ public class Globals extends Module {
                         if (cParts.length > 3 && !cParts[3].isEmpty()) map.put("masks", cParts[3]);
                         if (cParts.length > 4 && !cParts[4].isEmpty()) map.put("pets", cParts[4]);
                         if (cParts.length > 5 && !cParts[5].isEmpty()) map.put("sword", cParts[5]);
+                        if (cParts.length > 6 && "1".equals(cParts[6])) map.put("cape", "1");
                         this.peerCosmeticsByName.put(name, map);
                         if (peerUuid != null) {
                             this.peerCosmeticsByUuid.put(peerUuid, map);

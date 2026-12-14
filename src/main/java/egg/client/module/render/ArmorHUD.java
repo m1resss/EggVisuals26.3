@@ -1,6 +1,4 @@
 package egg.client.module.render;
-import egg.client.render.hud.WidgetLayout;
-import egg.client.render.hud.TargetLayout.Spec;
 
 import egg.client.config.ConfigManager;
 import egg.client.module.Category;
@@ -29,34 +27,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public class ArmorHUD extends Module implements WidgetLayout.Editable {
-    private final WidgetLayout layout = new WidgetLayout(this,63,32,0,
-            new Spec("Предмет",6,7,18,18),
-            new Spec("Прочность",27,6,31,13),
-            new Spec("Шкала",28,22,28,2));
-    @Override public WidgetLayout parts(){return layout;}
-    @Override public void previewParts(GuiGraphicsExtractor context,float x,float y,float zoom){
-        layout.preview(x,y,zoom,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-        drawArmorPart(context,0,getPreviewArmor().getFirst());
-    }
-    private void drawArmorPart(GuiGraphicsExtractor g,int row,ItemStack stack){
-        var icon=layout.cell(0,row);
-        if(stack.isEmpty()){
-            icon.text("-",10,0x77FFFFFF,true);
-            return;
-        }
-        icon.item(g,stack);
-        int color=getDurabilityColor(stack,layout.alpha);
-        layout.cell(1,row).text(getDurabilityText(stack),10,color,true);
-        var bar=layout.cell(2,row);
-        if(bar.visible() && stack.getMaxDamage()>0){
-            float remaining=Math.clamp(1f-stack.getDamageValue()/(float)stack.getMaxDamage(),0f,1f);
-            var draw=Draw2DProcessor.INSTANCE;
-            draw.drawRect(null,bar.x(),bar.y(),bar.w(),bar.h(),bar.h()/2,ColorUtil.withAlphaFloat(0x33FFFFFF,layout.alpha));
-            if(remaining>0)draw.drawRect(null,bar.x(),bar.y(),bar.w()*remaining,bar.h(),bar.h()/2,color);
-        }
-    }
-
+public class ArmorHUD extends Module {
     private static ArmorHUD instance;
 
     public static ArmorHUD getInstance() {
@@ -106,10 +77,10 @@ public class ArmorHUD extends Module implements WidgetLayout.Editable {
         posX.setVisible(() -> false);
         posY.setVisible(() -> false);
 
-        contextMenu.addMode("Вид", () -> style.get(), () -> { layout.custom.set(false); style.cycle(); });
-        contextMenu.addMode("Ориентация", () -> orientation.get(), () -> { layout.custom.set(false); orientation.cycle(); });
-        contextMenu.addMode("Прочность", () -> durabilityFormat.get(), () -> { layout.custom.set(false); durabilityFormat.cycle(); });
-        contextMenu.addToggle("Шапка", () -> showHeader.isEnabled(), () -> { layout.custom.set(false); showHeader.toggle(); });
+        contextMenu.addMode("Вид", () -> style.get(), () -> { style.cycle(); });
+        contextMenu.addMode("Ориентация", () -> orientation.get(), () -> { orientation.cycle(); });
+        contextMenu.addMode("Прочность", () -> durabilityFormat.get(), () -> { durabilityFormat.cycle(); });
+        contextMenu.addToggle("Шапка", () -> showHeader.isEnabled(), () -> { showHeader.toggle(); });
         contextMenu.addToggle("Умное скрытие", () -> smartAutoHide.isEnabled(), () -> smartAutoHide.toggle());
 
         addSettings(style, orientation, durabilityFormat, showHeader, hideEmpty, warningColor, smartAutoHide, rounding, opacity, scale, posX, posY);
@@ -121,7 +92,7 @@ public class ArmorHUD extends Module implements WidgetLayout.Editable {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return;
 
-        boolean inChat = (mc.gui.screen() instanceof ChatScreen || mc.gui.screen() instanceof egg.client.ui.HudEditorScreen);
+        boolean inChat = (mc.gui.screen() instanceof ChatScreen);
         List<ItemStack> armorPieces = collectArmor(mc);
         boolean allEmpty = armorPieces.stream().allMatch(ItemStack::isEmpty);
 
@@ -175,14 +146,6 @@ public class ArmorHUD extends Module implements WidgetLayout.Editable {
         boolean isPills = "Пиллы".equalsIgnoreCase(style.get());
         boolean isVertical = "Вертикальная".equalsIgnoreCase(orientation.get());
 
-        if(layout.custom.get()){
-            layout.place(posX.getValueFloat(),posY.getValueFloat(),s,
-                    activePieces.size(),!isVertical,combatAlpha,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-            lastX=layout.x; lastY=layout.y; lastW=layout.w; lastH=layout.h;
-            for(int i=0;i<activePieces.size();i++)drawArmorPart(context,i,activePieces.get(i));
-            DrawBatcher.flushPending();
-            return;
-        }
         if (isPills) {
             renderPills(context, activePieces, s, radius, finalBg, borderColor, combatAlpha, screenW, screenH, isVertical, iface);
         } else {

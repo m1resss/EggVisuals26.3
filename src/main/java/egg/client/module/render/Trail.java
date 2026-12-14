@@ -19,7 +19,7 @@ import egg.client.render.shader.ParticleBlurRenderer;
 import egg.client.render.shader.Pipelines;
 import egg.client.render.world.AuroraTrailRenderer;
 import egg.client.render.world.ComicTrailRenderer;
-import egg.client.render.world.NewYearTrailRenderer;
+import egg.client.render.world.WinterTrailRenderer;
 import egg.client.ui.theme.Theme;
 import egg.client.util.AudioMeter;
 import egg.client.util.ColorUtil;
@@ -36,11 +36,21 @@ public class Trail extends Module {
     private static Trail instance;
 
     private static final String COMIC = "Комикс";
-    private static final String NEW_YEAR = "Новый год";
+    private static final String WINTER = "Зимний";
     private static final String AURORA = "Северное сияние";
-    private final ModeSetting style = new ModeSetting("Стиль", "Неон", "Оформление следа", "Неон", COMIC, NEW_YEAR, AURORA);
-    private final ModeSetting nyPalette = new ModeSetting("Палитра гирлянды", "Классика НГ", "Цветовая гамма новогоднего следа",
-            "Классика НГ", "Тёплое золото", "Ледяная сказка", "Цвет модуля");
+    private final ModeSetting style = new ModeSetting("Стиль", "Неон", "Оформление следа", "Неон", COMIC, WINTER, AURORA) {
+        @Override public void set(String mode) {
+            super.set("Новый год".equals(mode) ? WINTER : mode);
+        }
+    };
+    private final ModeSetting winterPalette = new ModeSetting("Палитра зимы", "Иней", "Оттенки снежного следа",
+            "Иней", "Полярная ночь", "Мятный лёд", "Цвет модуля");
+    private final SliderSetting winterHeight = new SliderSetting("Высота следа (%)", 78, 0, 100, 1,
+            "Верхняя граница снежного шлейфа в процентах от роста игрока");
+    private final SliderSetting winterBottom = new SliderSetting("Низ следа (%)", 41, 0, 100, 1,
+            "Нижняя граница снежного шлейфа в процентах от роста игрока");
+    private final SliderSetting vortex = new SliderSetting("Вихрь", 100, 0, 180, 5, "Сила закручивания снежного шлейфа");
+    private final SliderSetting snow = new SliderSetting("Снег", 65, 0, 100, 5, "Плотность снежинок и ледяной пыли");
     private final ModeSetting auroraPalette = new ModeSetting("Палитра сияния", "Классика", "Цветовая гамма северного сияния",
             "Классика", "Арктика", "Космос", "Цвет модуля");
     private final ModeSetting colorMode = new ModeSetting("Режим цвета", "Тема", "Источник цвета нитей",
@@ -56,7 +66,7 @@ public class Trail extends Module {
     private final BooleanSetting firstPerson = new BooleanSetting("Вид от 1 лица", true, "Отображать нити в режиме от первого лица");
 
     private final ComicTrailRenderer comicTrail = new ComicTrailRenderer();
-    private final NewYearTrailRenderer newYearTrail = new NewYearTrailRenderer();
+    private final WinterTrailRenderer winterTrail = new WinterTrailRenderer();
     private final AuroraTrailRenderer auroraTrail = new AuroraTrailRenderer();
     private final Map<UUID, EntityTrailState> trailStates = new HashMap<>();
     private float trackColorR = -1.0f;
@@ -94,17 +104,21 @@ public class Trail extends Module {
         super("Trail", "Оставляет след позади персонажа при движении", Category.ESP);
         instance = this;
 
-        nyPalette.setVisible(() -> style.is(NEW_YEAR));
+        winterBottom.setVisible(() -> style.is(WINTER));
+        winterHeight.setVisible(() -> style.is(WINTER));
+        vortex.setVisible(() -> style.is(WINTER));
+        snow.setVisible(() -> style.is(WINTER));
+        winterPalette.setVisible(() -> style.is(WINTER));
         auroraPalette.setVisible(() -> style.is(AURORA));
         java.util.function.BooleanSupplier usesModuleColor = () ->
-                (!style.is(NEW_YEAR) || nyPalette.is("Цвет модуля"))
+                (!style.is(WINTER) || winterPalette.is("Цвет модуля"))
                         && (!style.is(AURORA) || auroraPalette.is("Цвет модуля"));
         colorMode.setVisible(usesModuleColor);
         customColor.setVisible(() -> usesModuleColor.getAsBoolean() && "Кастомный".equals(colorMode.get()));
 
         glow.setVisible(() -> !style.is(COMIC));
 
-        addSettings(style, nyPalette, auroraPalette, colorMode, customColor, length, thickness, glow, waveDynamics, targetMode, audioPulse, firstPerson);
+        addSettings(style, winterPalette, winterHeight, winterBottom, vortex, snow, auroraPalette, colorMode, customColor, length, thickness, glow, waveDynamics, targetMode, audioPulse, firstPerson);
     }
 
     public static Trail getInstance() {
@@ -115,7 +129,7 @@ public class Trail extends Module {
     public void onDisable() {
         this.trailStates.clear();
         this.comicTrail.clear();
-        this.newYearTrail.clear();
+        this.winterTrail.clear();
         this.auroraTrail.clear();
         this.lastFrameNanos = 0L;
     }
@@ -125,7 +139,7 @@ public class Trail extends Module {
         if (!isEnabled() || client.level == null) {
             this.trailStates.clear();
             this.comicTrail.clear();
-            this.newYearTrail.clear();
+            this.winterTrail.clear();
             this.auroraTrail.clear();
             return;
         }
@@ -141,7 +155,7 @@ public class Trail extends Module {
         }
         this.trailStates.keySet().retainAll(currentUuids);
         this.comicTrail.retainPlayers(currentUuids);
-        this.newYearTrail.retainPlayers(currentUuids);
+        this.winterTrail.retainPlayers(currentUuids);
         this.auroraTrail.retainPlayers(currentUuids);
     }
 
@@ -152,12 +166,12 @@ public class Trail extends Module {
 
         String curStyle = style.get();
         boolean comic = COMIC.equals(curStyle);
-        boolean newYear = NEW_YEAR.equals(curStyle);
+        boolean winter = WINTER.equals(curStyle);
         boolean aurora = AURORA.equals(curStyle);
         if (!curStyle.equals(activeStyle)) {
             trailStates.clear();
             comicTrail.clear();
-            newYearTrail.clear();
+            winterTrail.clear();
             auroraTrail.clear();
             activeStyle = curStyle;
         }
@@ -250,8 +264,9 @@ public class Trail extends Module {
                 continue;
             }
 
-            if (newYear) {
-                newYearTrail.updatePlayer(player, tickDelta, nowNanos, maxPoints);
+            if (winter) {
+                winterTrail.updatePlayer(player, tickDelta, nowNanos, maxPoints,
+                        winterBottom.getValueFloat() / 100f, winterHeight.getValueFloat() / 100f);
                 continue;
             }
             if (aurora) {
@@ -287,13 +302,13 @@ public class Trail extends Module {
             comicTrail.render(camera, camPos, nowNanos, puffScale, wave);
             return;
         }
-        if (newYear) {
-            int nyModuleColor = "Радуга".equals(cMode)
+        if (winter) {
+            int winterColor = "Радуга".equals(cMode)
                     ? hsvToRgb((this.simTimeSec * 0.35f) % 1.0f, 0.88f, 1.0f)
                     : baseColor;
             float effectiveGlow = glowIntensity * audioGlowScale;
-            newYearTrail.render(camera, camPos, nowNanos, this.simTimeSec,
-                    thickScale, effectiveGlow, wave, audioPeak, nyPalette.get(), nyModuleColor);
+            winterTrail.render(camera, camPos, nowNanos, this.simTimeSec,
+                    thickScale, effectiveGlow, wave, audioPeak, winterPalette.get(), winterColor, snow.getValueFloat() * .01f, vortex.getValueFloat() * .01f);
             return;
         }
         if (aurora) {

@@ -1,6 +1,4 @@
 package egg.client.module.render;
-import egg.client.render.hud.WidgetLayout;
-import egg.client.render.hud.TargetLayout.Spec;
 
 import egg.client.config.ConfigManager;
 import egg.client.mixin.ItemCooldownEntryAccessor;
@@ -28,25 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public class Cooldowns extends Module implements WidgetLayout.Editable {
-    private final WidgetLayout layout = new WidgetLayout(this,62,32,0,
-            new Spec("Кольцо",5,5,22,22),
-            new Spec("Предмет",9,9,14,14),
-            new Spec("Время",30,9,28,14));
-    @Override public WidgetLayout parts(){return layout;}
-    @Override public void previewParts(GuiGraphicsExtractor context,float x,float y,float zoom){
-        layout.preview(x,y,zoom,bgColor.get(),opacity.get());
-        drawTimerPart(context,0,new ItemStack(Items.ENDER_PEARL),9.5f,.65f);
-    }
-    private void drawTimerPart(GuiGraphicsExtractor g,int row,ItemStack stack,float seconds,float progress){
-        var ring=layout.cell(0,row);
-        int color=ColorUtil.lerp(Theme.getAccent(),0xFFFFFFFF,Math.clamp(1f-seconds,.2f,1f));
-        if(ring.visible())Draw2DProcessor.INSTANCE.drawTimerRing(ring.cx(),ring.cy(),ring.w()*.42f,ring.w()*.49f,
-                progress,ColorUtil.withAlphaFloat(0x26FFFFFF,layout.alpha),ColorUtil.withAlphaFloat(color,layout.alpha));
-        layout.cell(1,row).item(g,stack);
-        layout.cell(2,row).text(formatTime(seconds),11,ColorUtil.withAlphaFloat(0xFFF2F6FF,layout.alpha),true);
-    }
-
+public class Cooldowns extends Module {
     private static Cooldowns instance;
 
     public static Cooldowns getInstance() {
@@ -201,7 +181,7 @@ public class Cooldowns extends Module implements WidgetLayout.Editable {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null) return;
 
-        boolean inChat = (mc.gui.screen() instanceof ChatScreen || mc.gui.screen() instanceof egg.client.ui.HudEditorScreen);
+        boolean inChat = (mc.gui.screen() instanceof ChatScreen);
         List<DisplayEntry> list = collectCooldowns(mc, tickCounter == null ? 0f : tickCounter.getGameTimeDeltaPartialTick(false));
 
         if (list.isEmpty()) {
@@ -223,17 +203,6 @@ public class Cooldowns extends Module implements WidgetLayout.Editable {
 
         float s = scale.getValueFloat() * combatScale;
 
-        if(layout.custom.get()){
-            layout.place(posX.getValueFloat(),posY.getValueFloat(),s,
-                    list.size(),true,combatAlpha,bgColor.get(),opacity.get());
-            lastX=layout.x; lastY=layout.y; lastW=layout.w; lastH=layout.h;
-            for(int i=0;i<list.size();i++){
-                DisplayEntry e=list.get(i);
-                drawTimerPart(context,i,e.stack,e.remainingSec,e.progress);
-            }
-            DrawBatcher.flushPending();
-            return;
-        }
         int count = list.size();
         float slotW = 58f * s;
         float slotH = 30f * s;

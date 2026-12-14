@@ -100,6 +100,8 @@ public class PsMultiplayerScreen extends Screen {
     private float tiltY;
 
     private final boolean singleplayer;
+    private final boolean seamlessSwitch;
+    private boolean switchingLibrary;
     private final PsWorldStrip worlds = new PsWorldStrip();
     private String previousWorld;
 
@@ -116,16 +118,24 @@ public class PsMultiplayerScreen extends Screen {
         if (singleplayer == solo) switchTab(0);
         else {
             PsMenuSounds.playTab();
-            minecraft.gui.setScreen(new PsMultiplayerScreen(parent,solo));
+            switchingLibrary = true;
+            minecraft.gui.setScreen(new PsMultiplayerScreen(parent, solo, true, tiltX, tiltY));
         }
     }
 
-    public PsMultiplayerScreen(Screen parent) { this(parent,false); }
+    public PsMultiplayerScreen(Screen parent) { this(parent, false, false, 0f, 0f); }
 
     public PsMultiplayerScreen(Screen parent, boolean singleplayer) {
+        this(parent, singleplayer, false, 0f, 0f);
+    }
+
+    private PsMultiplayerScreen(Screen parent, boolean singleplayer, boolean seamlessSwitch, float initialTiltX, float initialTiltY) {
         super(Component.literal(singleplayer ? "Одиночная игра" : "Сетевая игра"));
         this.singleplayer = singleplayer;
+        this.seamlessSwitch = seamlessSwitch;
         this.parent = parent;
+        this.tiltX = initialTiltX;
+        this.tiltY = initialTiltY;
     }
 
     @Override
@@ -146,7 +156,7 @@ public class PsMultiplayerScreen extends Screen {
         tabSlideAnim = activeTab;
         gameScrollX = selectedTile*68f;
         heroFadeAnim = 0.0f;
-        openFadeAnim = 0.0f;
+        openFadeAnim = seamlessSwitch ? 1.0f : 0.0f;
         hits.clear();
         for(int i=0;i<tiles().size();i++)tiles().get(i).selectAnim=i==selectedTile?1:0;
         for (int i = 0; i < mediaSelectAnim.length; i++) {
@@ -207,7 +217,9 @@ public class PsMultiplayerScreen extends Screen {
     @Override
     public void removed() {
         super.removed();
-        PsCustomWallpaper.onScreenClosed();
+        if (!switchingLibrary) {
+            PsCustomWallpaper.onScreenClosed();
+        }
         if (singleplayer) {
             if (selectedTile < worlds.tiles.size()) {
                 var world = worlds.tiles.get(selectedTile).world;
@@ -223,6 +235,7 @@ public class PsMultiplayerScreen extends Screen {
 
     public void renderMenu(int mouseX, int mouseY) {
         if (minecraft == null || minecraft.getWindow() == null) return;
+        PsMenuSounds.keepAmbientAlive(false);
 
         long now = System.nanoTime();
         float dt = lastFrameNanos == 0L ? 0.016f : Mth.clamp((now - lastFrameNanos) * 1.0e-9f, 0.001f, 0.05f);

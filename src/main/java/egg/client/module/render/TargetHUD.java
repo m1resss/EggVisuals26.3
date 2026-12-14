@@ -7,7 +7,6 @@ import egg.client.module.setting.BooleanSetting;
 import egg.client.module.setting.ModeSetting;
 import egg.client.module.setting.SliderSetting;
 import egg.client.render.Render2D;
-import egg.client.render.hud.TargetLayout;
 import egg.client.render.hud.HudContextMenu;
 import egg.client.render.hud.HudCaptureSurface;
 import egg.client.render.hud.HudSnapHelper;
@@ -65,7 +64,11 @@ public class TargetHUD extends Module {
     private static final int PULSE_W = 166, PULSE_H = 48;
     private float pulseAge = 1f, pulseStrength, pulseOrigin, pulseHealth;
 
-    private final ModeSetting style = new ModeSetting("Стиль", STYLE_CLASSIC, "Внешний вид Target HUD", STYLE_CLASSIC, STYLE_SPLIT, STYLE_PULSE, "Свой");
+    private final ModeSetting style = new ModeSetting("Стиль", STYLE_CLASSIC, "Внешний вид Target HUD", STYLE_CLASSIC, STYLE_SPLIT, STYLE_PULSE) {
+        @Override public void set(String mode) {
+            super.set("Свой".equals(mode) ? STYLE_PULSE : mode);
+        }
+    };
     private final ModeSetting mode = new ModeSetting("Режим", "В мире", "Расположение Target HUD", "В мире", "Экран");
     private final SliderSetting hudScale = new SliderSetting("Масштаб", 1.0, 0.5, 2.0, 0.05, "Масштаб Target HUD");
     private final SliderSetting opacity = new SliderSetting("Непрозрачность", 65.0, 10.0, 100.0, 5.0, "Прозрачность Target HUD (%)");
@@ -179,7 +182,7 @@ public class TargetHUD extends Module {
         if (!isEnabled()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
-        boolean inGui = mc.gui.screen() instanceof ClickGuiScreen || (mc.gui.screen() instanceof ChatScreen || mc.gui.screen() instanceof egg.client.ui.HudEditorScreen);
+        boolean inGui = mc.gui.screen() instanceof ClickGuiScreen || (mc.gui.screen() instanceof ChatScreen);
         if (mode.is("В мире") && !inGui) return;
         Display display = updateDisplay(mc, inGui, false);
         if (display == null) return;
@@ -190,7 +193,7 @@ public class TargetHUD extends Module {
         float dt = display.dt;
 
         boolean splitStyle = style.is(STYLE_SPLIT);
-        boolean pulse = style.is(STYLE_PULSE) || style.is("Свой");
+        boolean pulse = style.is(STYLE_PULSE);
         float cardW = pulse ? PULSE_W : splitStyle ? 153.0f : 134.0f;
         float cardH = pulse ? PULSE_H : splitStyle ? 34.0f : 44.0f;
         float cardRadius = splitStyle ? 7.5f : 12.0f;
@@ -235,8 +238,7 @@ public class TargetHUD extends Module {
         this.lastRenderH = cardH * scale;
 
         if (pulse) {
-            if (style.is("Свой")) renderCustomCard(context, display, cardX, cardY, scale, animAlpha);
-            else renderPulseCard(context, display, cardX, cardY, scale, animAlpha);
+            renderPulseCard(context, display, cardX, cardY, scale, animAlpha);
         } else if (splitStyle) {
             renderSplitCard(context, renderTarget, cardX, cardY, cardW, cardH, scale, animAlpha, maxHealth, actualAbsorption, dt);
         } else {
@@ -254,17 +256,16 @@ public class TargetHUD extends Module {
             return;
         }
         boolean split = style.is(STYLE_SPLIT);
-        boolean pulse = style.is(STYLE_PULSE) || style.is("Свой");
+        boolean pulse = style.is(STYLE_PULSE);
         int width = pulse ? PULSE_W : split ? 153 : 134;
         int height = pulse ? PULSE_H : split ? 34 : 44;
         int inset = WorldTargetHudRenderer.PADDING;
-        boolean worldBlur = Interface.isHudBlurEnabled() && (!style.is("Свой") || (layout.background.get() && layout.blur.get()));
+        boolean worldBlur = Interface.isHudBlurEnabled();
         consumers.endBatch();
         worldRenderer.render(camera, tickDelta, display.target, width, height,
                 hudScale.getValueFloat() * popScale(split), animAlpha, worldBlur, context -> {
                     if (pulse) {
-                        if (style.is("Свой")) renderCustomCard(context, display, inset, inset, 1, 1);
-                        else renderPulseCard(context, display, inset, inset, 1f, 1f);
+                        renderPulseCard(context, display, inset, inset, 1f, 1f);
                     } else if (split) {
                         renderSplitCard(context, display.target, inset, inset, width, height,
                                 1f, 1f, display.maxHealth, display.absorption, display.dt);
@@ -755,90 +756,6 @@ public class TargetHUD extends Module {
         }
     }
 
-    public final TargetLayout layout = new TargetLayout(this);
-
-    public void editLayout() { style.set("Свой"); }
-
-    public void previewLayout(GuiGraphicsExtractor context,float x,float y,float scale) {
-        Display d=updateDisplay(Minecraft.getInstance(),true,false);
-        if(d!=null) renderCustomCard(context,d,x,y,scale,1);
-    }
-
-    private void renderCustomCard(GuiGraphicsExtractor ctx,Display d,float x,float y,float scale,float alpha){
-        Minecraft mc=Minecraft.getInstance();
-        LivingEntity target=d.target;
-        updateEatState(target,d.dt,mc);
-        var draw=Draw2DProcessor.INSTANCE;
-        Matrix3x2f mat=cardMat.identity().translate(x,y).scale(scale);
-        float radius=layout.rounding.getValueFloat();
-        float op=opacity.getValueFloat()*.01f*alpha;
-        int accent=Theme.getAccent();
-        float hp=Math.clamp(visualHp/d.maxHealth,0f,1f);
-        int color=ColorUtil.lerp(0xFFFF5569,accent,Math.clamp((hp-.12f)*3.3f,0f,1f));
-        if(layout.background.get()){
-            Interface.drawHudShadow(mat,0,0,PULSE_W,PULSE_H,radius,op*layout.shadow.getValueFloat()*.01f,1f);
-            if(layout.blur.get() && !HudCaptureSurface.isActive()) draw.drawPanelBlur(mat,0,0,PULSE_W,PULSE_H,radius,alpha);
-            draw.drawRect(mat,0,0,PULSE_W,PULSE_H,radius,ColorUtil.withAlphaFloat(layout.useFill.get()?layout.fill.get():0xFF090B13,op));
-            if(hudThemeGradient.get()){
-                int glow=ColorUtil.withAlphaFloat(accent,op*hudGradientStrength.getValueFloat()*.004f);
-                draw.drawGradient(mat,0,0,PULSE_W,PULSE_H,radius,glow,0,glow,0);
-            }
-            if(layout.line.get()>0)draw.drawOutline(mat,0,0,PULSE_W,PULSE_H,radius,layout.line.getValueFloat(),layout.outline(alpha));
-        }
-        int white=ColorUtil.withAlphaFloat(0xFFF9FAFF,alpha);
-        for(int i=0;i<layout.parts.length;i++){
-            TargetLayout.Part p=layout.parts[i];
-            if(!p.visible.get()) continue;
-            float px=x+p.left()*scale,py=y+p.top()*scale,k=scale*p.scale.getValueFloat();
-            mat.identity().translate(px,py).scale(k);
-            ctx.pose().pushMatrix();
-            try{
-                ctx.pose().translate(px,py);
-                ctx.pose().scale(k,k);
-                switch(i){
-                    case 0 -> drawPortrait(ctx,mat,target,0,0,p.width,Math.min(18,radius*.85f),alpha);
-                    case 1 -> {
-                        String name=target.getName().getString();
-                        if(Fonts.b.a(name,10)>p.width){
-                            while(!name.isEmpty() && Fonts.b.a(name+"...",10)>p.width)
-                                name=name.substring(0,name.offsetByCodePoints(name.length(),-1));
-                            name+="...";
-                        }
-                        Fonts.b.a(mat,name,0,Fonts.b.a(10f,5.5f),10f,white);
-                    }
-                    case 2 -> {
-                        String value=Integer.toString((int)Math.ceil(target.getHealth()+d.absorption));
-                        float fs=Math.min(11f,220f/Math.max(1f,Fonts.b.a(value,11f)));
-                        float start=p.width-Fonts.b.a(value,fs);
-                        draw.a(mat,DynamicGuiTextures.getSmoothHeart(),start-11,1.5f,8,8,0,
-                                ColorUtil.withAlphaFloat(d.absorption>0?0xFFFFD469:color,alpha));
-                        Fonts.b.a(mat,value,start,Fonts.b.a(fs,5.5f),fs,white);
-                    }
-                    case 3 -> {
-                        draw.drawRect(mat,0,0,p.width,4,2,ColorUtil.withAlphaFloat(0x38FFFFFF,alpha));
-                        float trail=Math.clamp(ghostHp/d.maxHealth,0f,1f);
-                        if(ghostBar.get() && trail>hp)
-                            draw.drawRect(mat,0,0,p.width*trail,4,2,ColorUtil.withAlphaFloat(0x99FF6877,alpha));
-                        if(hp>0){
-                            int start=ColorUtil.withAlphaFloat(color,alpha);
-                            int end=ColorUtil.withAlphaFloat(ColorUtil.lerp(color,0xFFFFFFFF,.54f),alpha);
-                            draw.drawGradient(mat,0,0,p.width*hp,4,Math.min(2,p.width*hp/2),start,end,start,end);
-                            drawDamage(mat,target,p.width*hp,2,d.dt,alpha);
-                        }
-                    }
-                    case 4 -> drawGear(ctx,mat,target,0,0,alpha,d.dt,0,0,true);
-                    case 5 -> {
-                        var info=mc.getConnection()==null?null:mc.getConnection().getPlayerInfo(target.getUUID());
-                        int ping=info==null?-1:info.getLatency();
-                        int c=ColorUtil.withAlphaFloat(ping<0?0xFF999EAE:ping<100?0xFF78E7B5:ping<200?0xFFFFD27A:0xFFFF6578,alpha);
-                        for(int j=0;j<3;j++) draw.drawRect(mat,j*2.7f,7-j*2,1.8f,2+j*2,.7f,c);
-                        Fonts.b.a(mat,ping<0?"-":String.valueOf(Math.min(999,ping)),9,Fonts.b.a(8f,5.5f),8f,white);
-                    }
-                }
-            }finally{ ctx.pose().popMatrix(); }
-        }
-    }
-
     private void renderPulseCard(GuiGraphicsExtractor context, Display d, float x, float y, float scale, float alpha) {
         Minecraft mc = Minecraft.getInstance();
         LivingEntity target = d.target;
@@ -910,7 +827,7 @@ public class TargetHUD extends Module {
                 draw.drawRect(mat, left + i * width / 32f, 24f - barH / 2f,
                         width / 32f - 1f, barH, 1.1f, ColorUtil.withAlphaFloat(col, alpha));
             }
-            drawGear(context, mat, target, left, 31f, alpha, d.dt, left + hp*width, 24f, false);
+            drawGear(context, mat, target, left, 31f, alpha, d.dt, left + hp*width, 24f);
         } finally {
             context.pose().popMatrix();
         }
@@ -1046,7 +963,7 @@ public class TargetHUD extends Module {
                 nameFont, ColorUtil.rgba(246, 248, 252, (int) (255 * alpha)));
 
         drawGear(context, mat, target, infoX + padX, y + 18.8f, alpha, dt,
-                hpPillX + hpPillW * 0.5f, topY + pillH * 0.5f, false);
+                hpPillX + hpPillW * 0.5f, topY + pillH * 0.5f);
 
         if (customScale) {
             context.pose().popMatrix();
@@ -1125,7 +1042,7 @@ public class TargetHUD extends Module {
     }
 
     private void drawGear(GuiGraphicsExtractor context, Matrix3x2f mat, LivingEntity target, float startX,
-                          float rowY, float alpha, float dt, float hitX, float hitY, boolean custom) {
+                          float rowY, float alpha, float dt, float hitX, float hitY) {
         Minecraft mc = Minecraft.getInstance();
         ItemStack[] equipStacks = new ItemStack[]{
                 target.getItemBySlot(EquipmentSlot.HEAD),
@@ -1137,7 +1054,7 @@ public class TargetHUD extends Module {
         };
 
 
-        boolean pulse = !custom && style.is(STYLE_PULSE);
+        boolean pulse = style.is(STYLE_PULSE);
         float slotSize = pulse ? 13f : 12f;
         float armorGap = pulse ? 5f : 2.6f;
         float groupGap = pulse ? 13f : 8f;
@@ -1169,7 +1086,7 @@ public class TargetHUD extends Module {
             }
         }
 
-        if (!custom) drawDamage(mat,target,hitX,hitY,dt,alpha);
+        drawDamage(mat,target,hitX,hitY,dt,alpha);
         DrawBatcher.flushPending();
 
         for (int i = 0; i < 6; i++) {
@@ -1178,7 +1095,7 @@ public class TargetHUD extends Module {
             float slotX = computeSplitSlotX(startX, i, slotSize, armorGap, groupGap);
             float itemCx = slotX + slotSize * 0.5f;
             float itemCy = rowY + slotSize * 0.5f - 0.3f;
-            float itemScale = (pulse || custom ? 0.72f : 0.62f) * alpha;
+            float itemScale = (pulse ? 0.72f : 0.62f) * alpha;
 
             context.pose().pushMatrix();
             context.pose().translate(itemCx, itemCy);

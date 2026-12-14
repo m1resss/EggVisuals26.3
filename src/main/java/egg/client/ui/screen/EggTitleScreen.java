@@ -64,6 +64,7 @@ public class EggTitleScreen extends Screen {
     private static final Identifier ICON_SINGLEPLAYER = Identifier.fromNamespaceAndPath("egg", "textures/icons/menu_singleplayer.png");
     private static final Identifier ICON_MULTIPLAYER = Identifier.fromNamespaceAndPath("egg", "textures/icons/menu_multiplayer.png");
     private static final Identifier ICON_ACCOUNTS = Identifier.fromNamespaceAndPath("egg", "textures/icons/menu_accounts.png");
+    private static final Identifier ICON_NEXT = Identifier.fromNamespaceAndPath("egg", "textures/icons/gui_chevron_right.png");
     private static final Identifier ICON_SLIDERS = Identifier.fromNamespaceAndPath("egg", "textures/icons/menu_sliders.png");
     private static final Identifier ICON_HEART = Identifier.fromNamespaceAndPath("egg", "textures/icons/menu_heart.png");
     private static final Identifier ICON_TG = Identifier.fromNamespaceAndPath("egg", "textures/icons/menu_tg.png");
@@ -73,7 +74,7 @@ public class EggTitleScreen extends Screen {
     private static final Identifier ICON_CHANGELOG = Identifier.fromNamespaceAndPath("egg", "textures/icons/menu_changelog.png");
     private static final Identifier ICON_TRASH = Identifier.fromNamespaceAndPath("egg", "textures/icons/gui_trash.png");
 
-    private static final String[] MAIN_LABELS = {"Одиночная игра", "Мультиплеер", "Аккаунты", "Настройки", "Поддержать"};
+    private static final String[] MAIN_LABELS = {"Одиночная игра", "Мультиплеер", "Аккаунты", "Настройки", "Пожертвовать"};
     private static final Identifier[] MAIN_ICONS = {ICON_SINGLEPLAYER, ICON_MULTIPLAYER, ICON_ACCOUNTS, ICON_SLIDERS, ICON_HEART};
     private static final Identifier[] CIRCLE_ICONS = {ICON_TG, ICON_DA, ICON_GEAR, ICON_EXIT};
 
@@ -91,39 +92,27 @@ public class EggTitleScreen extends Screen {
     private static final int TAG_CHANGE_COLOR = 0xFFFFD866;
 
     private static final List<ChangeDay> CHANGELOG_DAYS = List.of(
-            new ChangeDay("ChangeLog 13.12.2026", List.of(
-                    new ChangeItem("[+]", "MainMenu & Multiplayer: экран выбора серверов и миров в стиле PlayStation со шрифтом Sony SST, звуками PS4, 3 шейдерными обоями («PlayStation Wave», «Cosmic Nebula», «Aurora Horizon»), загрузкой своих обоев и экраном входа; на 3D-яйцо в главном меню добавлена новогодняя шапка Деда Мороза"),
-                    new ChangeItem("[+]", "HandVapor: новый модуль — поднимающийся шейдерный пар под слоем руки и предмета с цветом от темы или самого предмета и настройками высоты, плотности и завихрения"),
-                    new ChangeItem("[+]", "Trail: добавлен стиль «Северное сияние» с двойной 3D-занавесью, парообразными верхушками и 4 палитрами"),
-                    new ChangeItem("[+]", "BlockOverlay: добавлены новые стили «Призма» и «Новый год» (морозный иней по углам, мерцающая гирлянда по рёбрам и вращающаяся снежинка на грани)"),
-                    new ChangeItem("[+]", "BreakBlock: добавлен стиль «Разлом» с объёмными 3D-трещинами, плавно переходящими через рёбра на соседние грани, и разлетающимися осколками при сломе блока"),
-                    new ChangeItem("[+]", "HUD Editor & Presets: новый редактор раскладки HUD, система пресетов и настраиваемый стиль «Свой» для Target HUD"),
-                    new ChangeItem("[+]", "TargetESP: добавлены стили «Молния» (Lightning), «Стрижи» (Swifts) и обновлённый разряд «Discharge»"),
-                    new ChangeItem("[//]", "TargetHUD: в режиме «В мире» добавлен настоящий блюр мира за карточкой и плавная стабилизация позиции при повороте камеры и прыжках"),
-                    new ChangeItem("[//]", "TotemPop: переработан режим «Душа» — убран наклон, добавлен подъём над игроком, плавное отставание и волнистый призрачный низ"),
-                    new ChangeItem("[//]", "KillEffect: улучшены эффекты «Пепел» и «Кристалл»"),
-                    new ChangeItem("[//]", "Ресурсы и оптимизация: шрифты и шейдеры перенесены из assets/delta в assets/egg, удалён старый мусор, звуки меню грузятся напрямую из jar"),
-                    new ChangeItem("[-]", "Удалено: модули ShiftTAP, AutoSwap и Fast Place")
-            )),
-            new ChangeDay("ChangeLog 12.12.2026", List.of(
-                    new ChangeItem("[+]", "ItemESP: добавлены «Лучи редкого лута» (Loot Pillars) в связке с Important Items — вертикальные шейдерные лучи для тотемов и ценных предметов"),
-                    new ChangeItem("[+]", "KillEffect: добавлены режимы «Fortnite» (дрон-сканер с анимацией падения на колени), «Лотос» и чекбокс «World Echo» (волна эха по рельефу мира)"),
-                    new ChangeItem("[+]", "PearlPredict: добавлен чекбокс «Player Echo» (призрачное эхо игрока и разлетающиеся частицы в точке телепортации)"),
-                    new ChangeItem("[+]", "TotemPop: добавлен стиль «Серафим» с крыльями и золотым нимбом"),
-                    new ChangeItem("[+]", "Trail: добавлен новогодний стиль «Новый год» с гирляндой, звёздочками и 4 палитрами"),
-                    new ChangeItem("[+]", "MainMenu: добавлен режим караоке во встроенном музыкальном плеере"),
-                    new ChangeItem("[//]", "ThirdPerson: исправлен возврат камеры в 1-е лицо после отжатия кнопки"),
-                    new ChangeItem("[//]", "TargetHUD & HUD: добавлен стиль «Пульс», контекстное меню виджетов и обновлённое матовое стекло")
-            )),
-            new ChangeDay("ChangeLog 03-11.12.2026", List.of(
-                    new ChangeItem("[+]", "Перенос Egg Visuals на Minecraft 26.3 (Fabric / Java 25 / RenderPearl): адаптированы все шейдеры, миксины, рендереры и интерфейс"),
-                    new ChangeItem("[+]", "ChromeWorld: новый модуль — парящий в 3D-мире интерактивный экран с трансляцией Chrome, перетаскиванием и управлением мышью"),
-                    new ChangeItem("[+]", "Trajectories & PearlPredict: 3D-портал разлома в точке приземления эндер-жемчуга, тематические траектории для лука и зелий и исправленное окружение превью на Sodium"),
-                    new ChangeItem("[+]", "TargetESP: добавлен стиль «Цепи»"),
+            new ChangeDay("ChangeLog 14.12.2026", List.of(
+                    new ChangeItem("[+]", "Перенос на Minecraft 26.3 (Fabric / Java 25 / RenderPearl): адаптированы все шейдеры, миксины, рендереры и интерфейс, добавлен фикс совместимости FreeType на Lunar Client"),
+                    new ChangeItem("[+]", "MainMenu & Multiplayer: экран выбора серверов и миров в стиле PlayStation со шрифтом Sony SST, звуками PS4, фоновым эмбиентом PS5, 3 шейдерными обоями (с выбором цвета для «Сияния»), поддержкой своих обоев и Wallpaper Engine (.pkg и живые .mp4), караоке в плеере, новогодней шапкой на 3D-яйце и обновлённым менеджером аккаунтов с 3D-кубиком и генератором ников"),
+                    new ChangeItem("[+]", "Chess: встроенные шахматы вдвоём за одной доской или по сети через код комнаты"),
+                    new ChangeItem("[+]", "Hotbar: новый модуль — стеклянный хотбар с плавным слайдером и приподнимающимся активным слотом"),
+                    new ChangeItem("[+]", "Apple Skin: новый модуль — полоска насыщения над шкалой голода с прогнозом от еды в руке"),
+                    new ChangeItem("[+]", "HandVapor: новый модуль — поднимающийся шейдерный пар под слоем руки и предмета с цветом от темы или предмета и настройками высоты, плотности и завихрения"),
+                    new ChangeItem("[+]", "ChromeWorld: новый модуль — парящий в 3D-мире интерактивный экран с трансляцией Chrome и управлением мышью"),
+                    new ChangeItem("[+]", "Cosmetics: динамический плащ с физикой ткани и обновлённая панель косметики"),
+                    new ChangeItem("[+]", "Jump Circles: добавлен стиль «Иней» с разрастанием кристаллов от центра по веточкам и поднимающимися сверкающими льдинками"),
+                    new ChangeItem("[+]", "Trail: добавлены стили «Северное сияние» (двойная 3D-занавесь с парообразными верхушками) и «Зима» (вихрь, снег и 4 палитры)"),
+                    new ChangeItem("[+]", "KillEffect: добавлены режимы «Мама птица», «Fortnite», «Лотос» и «World Echo»; переработаны «Лёд» и «Пепел»"),
+                    new ChangeItem("[+]", "TargetESP: добавлены стили «Молния», «Стрижи», обновлённый «Discharge» и переработанные 3D-«Цепи» со свечением"),
+                    new ChangeItem("[+]", "BlockOverlay & BreakBlock: стили «Призма» и «Новый год» для обводки блоков и стиль «Разлом» с 3D-трещинами и осколками"),
+                    new ChangeItem("[+]", "Trajectories & PearlPredict: 3D-портал разлома в точке приземления эндер-жемчуга, тематические траектории для лука и зелий и «Player Echo»"),
+                    new ChangeItem("[+]", "ItemESP & TotemPop: «Лучи редкого лута» (Loot Pillars) с Important Items; стиль «Серафим» и переработанная «Душа» в TotemPop"),
+                    new ChangeItem("[+]", "WorldTweaks: добавлены «Капли на экране» (ScreenDroplets); исправлены туман, лужи, отражения, снежный покров и звук дождя"),
                     new ChangeItem("[+]", "HMI: добавлен динамичный режим Punchy HMI"),
-                    new ChangeItem("[//]", "Fun & ZakoOptimization: исправлено смещение 2-го слоя скина при bend-анимациях и пропадание модели игрока"),
-                    new ChangeItem("[-]", "Удалено: стиль «Цепи» в TotemPop"),
-                    new ChangeItem(null, "Также пофикшены некоторые известные баги")
+                    new ChangeItem("[//]", "ClickGUI & HUD: быстрая смена конфигов в GUI, открытие настроек по Enter, обновлённый дефолтный конфиг, матовое стекло в панели инвентаря и ShulkerPreview, блюр и стабилизация TargetHUD в мире, исправлены ПКМ-меню и тени HUD"),
+                    new ChangeItem("[//]", "Исправления и оптимизация: исправлены ThirdPerson, 2-й слой скина в Fun, чёрная вспышка при смене экранов меню; ресурсы перенесены из assets/delta в assets/egg"),
+                    new ChangeItem("[-]", "Удалено: модули ShiftTAP, AutoSwap, Fast Place, Rollback и стиль «Цепи» в TotemPop")
             ))
     );
 
@@ -158,9 +147,15 @@ public class EggTitleScreen extends Screen {
     private final StringBuilder accountInput = new StringBuilder();
     private int accountCursor;
     private boolean accountInputFocused;
+    private String previewName = "Player";
+    private AccountModel accountModel;
+    private boolean rotatingAccount;
     private boolean accountInputAllSelected;
     private float accountLoginHover;
     private float accountRandomHover;
+    private boolean rollingNickname;
+    private static final String REEL = "abcdeghkmnopqrstuvxyz23456789";
+    private final egg.client.render.msdf.pipeline.AccountDie accountDie = new egg.client.render.msdf.pipeline.AccountDie();
     private float accountCloseHover;
     private float accountRestoreHover;
     private float accountScroll;
@@ -191,6 +186,8 @@ public class EggTitleScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        accountModel = null;
+        if (accountsOpen) focusNickname(accountInputFocused);
         lightRaysBatch.resetIntro();
         EggUpdateChecker.checkAsync();
         if (minecraft != null) {
@@ -217,9 +214,12 @@ public class EggTitleScreen extends Screen {
 
     @Override
     public void removed() {
+        if (accountInputFocused) focusNickname(false);
+        rotatingAccount = false;
         super.removed();
         lightRaysBatch.close();
         eggBatch.close();
+        accountDie.close();
         musicPlayer.close(minecraft);
     }
 
@@ -292,6 +292,9 @@ public class EggTitleScreen extends Screen {
         float eggCenterNormX = 0.31f;
         float eggHomeX = sw * eggCenterNormX;
         float musicMotion = musicPlayer.update(dt, !underOverlay);
+        if (!underOverlay) {
+            egg.client.util.PsMenuSounds.keepAmbientAlive(musicMotion > 0.05f);
+        }
         float titleHeight = layout.titleW * TITLE_MASK.rows / TITLE_MASK.cols * (8f / 6f);
         float dockedEggWidth = 24f;
         float dockedEggGap = 9f;
@@ -429,12 +432,6 @@ public class EggTitleScreen extends Screen {
     private void renderActions(Layout l, float mx, float my, boolean interactive, float blend,
                                float alpha, int accent, String username, float sh) {
         var draw = Draw2DProcessor.INSTANCE;
-        float panelY = l.buttonY(2);
-        float panelH = 3 * l.btnH;
-        draw.drawRoundedBlur(l.colX, panelY, l.colW, panelH, 10f, alpha);
-        draw.drawRect(null, l.colX, panelY, l.colW, panelH, 10f, ColorUtil.withAlphaFloat(0xAB0E1119, alpha));
-        draw.drawOutline(null, l.colX, panelY, l.colW, panelH, 10f, .55f, ColorUtil.withAlphaFloat(0x22FFFFFF, alpha));
-
         for (int i = 0; i < MAIN_LABELS.length; i++) {
             boolean over = interactive && l.hitButton(i, mx, my);
             float hover = mainHover[i] = Mth.lerp(blend, mainHover[i], over ? 1f : 0f);
@@ -442,31 +439,7 @@ public class EggTitleScreen extends Screen {
                 renderPlayTile(l, i, hover, alpha, accent);
                 continue;
             }
-            float y = l.buttonY(i);
-            float mid = y + l.btnH * .5f;
-            if (i > 2) {
-                draw.drawRect(null, l.colX + 11, y - .25f, l.colW - 22, .5f, .25f,
-                        ColorUtil.withAlphaFloat(0x1CFFFFFF, alpha));
-            }
-            if (hover > .005f) {
-                draw.drawRect(null, l.colX + 3, y + 2, l.colW - 6, l.btnH - 4, 7f,
-                        ColorUtil.withAlphaFloat(accent, alpha * hover * .10f));
-            }
-            float left = l.colX + 11 + hover * 2;
-            draw.a(null, MAIN_ICONS[i], left, mid - 5.5f, 11, 11, 0,
-                    ColorUtil.withAlphaFloat(ColorUtil.interpolate(0xFFA8B2C4, accent, hover), alpha));
-            Fonts.b.a(null, MAIN_LABELS[i], left + 19, Fonts.b.a(9f, mid), 9f,
-                    ColorUtil.withAlphaFloat(ColorUtil.interpolate(0xFFE0E4EB, 0xFFFFFFFF, hover), alpha));
-            float right = l.colX + l.colW - 12;
-            if (i == 2 && username != null && !username.isBlank()) {
-                float remaining = right - left - 26 - Fonts.b.a(MAIN_LABELS[i], 9f);
-                String nick = trimTextToWidth(Fonts.sfRegular, username, 8f, remaining);
-                Fonts.sfRegular.a(null, nick, right - Fonts.sfRegular.a(nick, 8f), Fonts.sfRegular.a(8f, mid),
-                        8f, ColorUtil.withAlphaFloat(accent, alpha * (.78f + .22f * hover)));
-            } else {
-                Fonts.b.a(null, ">", right - 5 + hover, Fonts.b.a(8f, mid), 8f,
-                        ColorUtil.withAlphaFloat(accent, alpha * (.44f + .5f * hover)));
-            }
+            renderMenuAction(l, i, hover, alpha, accent, username);
         }
 
         for (int i = 0; i < CIRCLE_ICONS.length; i++) {
@@ -486,6 +459,49 @@ public class EggTitleScreen extends Screen {
                         ColorUtil.withAlphaFloat(0xFFFFFFFF, alpha * hover));
             }
         }
+    }
+
+    private static void renderMenuAction(Layout l, int index, float hover, float alpha, int accent, String username) {
+        var draw = Draw2DProcessor.INSTANCE;
+        float x = l.buttonX(index), y = l.buttonY(index), w = l.buttonWidth(index), h = l.buttonHeight(index);
+        float mid = y + h * .5f;
+        boolean account = index == 2;
+        int color = index == 4 ? 0xFFFFA3B7 : accent;
+        float radius = Math.min(10, h * .30f);
+        int base = ColorUtil.withAlphaFloat(0xDA0E131E, alpha);
+        int edge = ColorUtil.withAlphaFloat(ColorUtil.interpolate(0xFF131A26, color, .025f + hover * .065f), alpha);
+        int glow = ColorUtil.withAlphaFloat(ColorUtil.interpolate(0xFF131A26, color,
+                (account ? .14f : .085f) + hover * .13f), alpha);
+        draw.drawRoundedBlur(x, y, w, h, radius, alpha);
+        draw.drawGradient(null, x, y, w, h, radius, glow, edge, base, edge);
+        draw.drawOutline(null, x, y, w, h, radius, .6f,
+                ColorUtil.withAlphaFloat(color, alpha * (.15f + hover * .36f)));
+        if (account) {
+            boolean named = username != null && !username.isBlank();
+            float left = x + 39;
+            if (named) {
+                drawAccountAvatar(username, x + 9, mid - 11, alpha);
+                String nick = trimTextToWidth(Fonts.b, username, 10.2f, w - 68);
+                Fonts.b.a(null, nick, left, Fonts.b.a(10.2f, mid + 5), 10.2f, ColorUtil.withAlphaFloat(0xFFF4F8FF, alpha));
+            } else {
+                draw.a(null, MAIN_ICONS[index], x + 13, mid - 7, 14, 14, 0, ColorUtil.withAlphaFloat(accent, alpha));
+            }
+            float size = named ? 7.8f : 10f;
+            Fonts.sfRegular.a(null, MAIN_LABELS[index], left, Fonts.sfRegular.a(size, named ? mid - 6 : mid),
+                    size, ColorUtil.withAlphaFloat(accent, alpha * (.8f + .2f * hover)));
+            draw.a(null, ICON_NEXT, x + w - 21 + 2 * hover, mid - 5, 10, 10, 0,
+                    ColorUtil.withAlphaFloat(accent, alpha * (.64f + .36f * hover)));
+            return;
+        }
+        String label = MAIN_LABELS[index];
+        float icon = Math.min(12f, w * .14f);
+        float size = Math.min(9.2f, 9.2f * (w - icon - 17f) / Fonts.b.a(label, 9.2f));
+        float left = x + (w - icon - 5 - Fonts.b.a(label, size)) * .5f;
+        float iconSize = icon + 1.4f * hover;
+        draw.a(null, MAIN_ICONS[index], left - .7f * hover, mid - iconSize * .5f, iconSize, iconSize, 0,
+                ColorUtil.withAlphaFloat(color, alpha));
+        Fonts.b.a(null, label, left + icon + 5, Fonts.b.a(size, mid), size,
+                ColorUtil.withAlphaFloat(ColorUtil.interpolate(0xFFE0E7F1, 0xFFFFFFFF, hover), alpha));
     }
 
     private void renderPlayTile(Layout l, int index, float hover, float alpha, int accent) {
@@ -981,13 +997,17 @@ public class EggTitleScreen extends Screen {
                 closeAccountsDialog();
                 return true;
             }
-            if (hitRect(mx, my, rect.inputX, rect.inputY, rect.inputW, rect.inputH)) {
-                accountInputFocused = true;
-                accountCursor = accountInput.length();
-                accountInputAllSelected = false;
+            if (hitRect(mx, my, rect.previewX(), rect.inputY, rect.previewW(), rect.previewH())) {
+                rotatingAccount = true;
                 return true;
             }
-            accountInputFocused = false;
+            if (hitRect(mx, my, rect.inputX, rect.inputY, rect.inputW, rect.inputH)) {
+                focusNickname(true);
+                accountCursor = accountInput.length();
+                accountInputAllSelected = bl;
+                return true;
+            }
+            focusNickname(false);
             accountInputAllSelected = false;
 
             if (hitRect(mx, my, rect.loginX, rect.inputY, rect.loginW, rect.inputH)) {
@@ -997,11 +1017,13 @@ public class EggTitleScreen extends Screen {
             }
             if (hitRect(mx, my, rect.randX, rect.inputY, rect.randW, rect.inputH)) {
                 GuiSoundManager.playClick();
+                accountDie.roll();
                 String randomNick = AccountManager.getInstance().generateRandomName();
                 accountInput.setLength(0);
                 accountInput.append(randomNick);
                 accountCursor = accountInput.length();
-                accountInputFocused = true;
+                focusNickname(true);
+                rollingNickname = true;
                 accountInputAllSelected = false;
                 accountStatusMessage = null;
                 return true;
@@ -1009,6 +1031,7 @@ public class EggTitleScreen extends Screen {
             if (rect.hasRestore && hitRect(mx, my, rect.restoreX, rect.restoreY, rect.restoreW, rect.restoreH)) {
                 GuiSoundManager.playClick();
                 AccountManager.getInstance().restoreOriginal(minecraft);
+                chooseAccount(AccountManager.getInstance().getCurrentUsername(minecraft));
                 accountStatusMessage = null;
                 return true;
             }
@@ -1024,9 +1047,15 @@ public class EggTitleScreen extends Screen {
                     GuiSoundManager.playClick();
                     if (hitRect(mx, my, rect.deleteX(), rect.deleteY(rowY), ACCOUNT_DELETE_SIZE, ACCOUNT_DELETE_SIZE)) {
                         mgr.removeAccount(nick);
+                        if (nick.equalsIgnoreCase(previewName)) {
+                            previewName = mgr.getCurrentUsername(minecraft);
+                            accountInput.setLength(0);
+                            accountCursor = 0;
+                        }
                         accountStatusMessage = null;
                     } else {
-                        submitAccountLogin(nick);
+                        if (bl && nick.equalsIgnoreCase(previewName)) submitAccountLogin(nick);
+                        else chooseAccount(nick);
                     }
                 }
             }
@@ -1090,11 +1119,19 @@ public class EggTitleScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
+        if (accountsOpen && rotatingAccount) {
+            if (accountModel != null) accountModel.rotate(click, dx, dy);
+            return true;
+        }
         return (egg.client.util.InputAccess.legacyMouseButton(click.button()) == 0 && musicPlayer.drag(click.x())) || super.mouseDragged(click, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent click) {
+        if (rotatingAccount) {
+            rotatingAccount = false;
+            return true;
+        }
         return (egg.client.util.InputAccess.legacyMouseButton(click.button()) == 0 && musicPlayer.release(click.x())) || super.mouseReleased(click);
     }
 
@@ -1125,6 +1162,7 @@ public class EggTitleScreen extends Screen {
                 return true;
             }
             if (accountInputFocused) {
+                rollingNickname = false;
                 if (isCtrlPressed() && key == InputConstants.KEY_A) {
                     accountInputAllSelected = !accountInput.isEmpty();
                     accountCursor = accountInput.length();
@@ -1230,7 +1268,7 @@ public class EggTitleScreen extends Screen {
     private void openAccountsDialog() {
         changelogOpen = false;
         accountsOpen = true;
-        accountInputFocused = true;
+        focusNickname(true);
         accountInputAllSelected = false;
         accountScroll = 0.0f;
         accountTargetScroll = 0.0f;
@@ -1238,6 +1276,8 @@ public class EggTitleScreen extends Screen {
         if (minecraft != null) {
             AccountManager mgr = AccountManager.getInstance();
             mgr.captureOriginal(minecraft);
+            previewName = mgr.getCurrentUsername(minecraft);
+            accountInputAllSelected = !accountInput.isEmpty();
             String orig = mgr.getOriginalUsername();
             if (orig != null && AccountManager.isValidUsername(orig) && mgr.getAccounts().isEmpty()) {
                 mgr.addOrPromote(orig);
@@ -1248,7 +1288,9 @@ public class EggTitleScreen extends Screen {
 
     private void closeAccountsDialog() {
         accountsOpen = false;
-        accountInputFocused = false;
+        rotatingAccount = false;
+        accountModel = null;
+        focusNickname(false);
         accountInputAllSelected = false;
     }
 
@@ -1257,7 +1299,10 @@ public class EggTitleScreen extends Screen {
         String err = AccountManager.getInstance().loginOffline(minecraft, nick);
         if (err != null) {
             setAccountStatus(err, true);
+            focusNickname(true);
         } else {
+            previewName = AccountManager.getInstance().getCurrentUsername(minecraft);
+            focusNickname(true);
             accountInput.setLength(0);
             accountCursor = 0;
             accountInputAllSelected = false;
@@ -1271,7 +1316,73 @@ public class EggTitleScreen extends Screen {
         this.accountStatusUntilNanos = System.nanoTime() + 3_500_000_000L;
     }
 
+    private void focusNickname(boolean focused) {
+        rollingNickname = false;
+        accountInputFocused = focused;
+        if (minecraft != null) minecraft.textInputManager().onTextInputFocusChange(this, focused);
+    }
+
+    private void chooseAccount(String nick) {
+        previewName = nick;
+        accountInput.setLength(0);
+        accountInput.append(nick);
+        accountCursor = accountInput.length();
+        accountInputAllSelected = true;
+        accountStatusMessage = null;
+        focusNickname(true);
+    }
+
+    // Use the native skin preview, which also works without a loaded world.
+    private final class AccountModel extends net.minecraft.client.gui.components.PlayerSkinWidget {
+        AccountModel() {
+            super(1, 1, EggTitleScreen.this.minecraft.getEntityModels(),
+                    () -> accountSkin(EggTitleScreen.this.previewName));
+        }
+
+        void rotate(MouseButtonEvent event, double dx, double dy) {
+            onDrag(event, dx * .56, dy * .4);
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(context, mouseX, mouseY, delta);
+        if (!accountsOpen || accountsAnim < .35f || exitDialogOpen || minecraft.gui.overlay() != null) return;
+        AccountsRect rect = computeAccountsModalRect(width, height);
+        if (accountModel == null) accountModel = new AccountModel();
+        int w = Math.round(rect.previewW() - 6);
+        int h = Math.min(Math.round(rect.previewH() - 36), Math.round(w * 1.53f));
+        if (w < 10 || h < 10) return;
+        accountModel.setSize(w, h);
+        accountModel.setX(Math.round(rect.previewX() + 3));
+        accountModel.setY(Math.round(rect.inputY + (rect.previewH()-h)*.5f));
+        accountModel.extractRenderState(context, mouseX, mouseY, delta);
+    }
+
+    private void drawAccountPreview(AccountsRect rect, float ease, int accent) {
+        var draw = Draw2DProcessor.INSTANCE;
+        float x = rect.previewX(), y = rect.inputY, w = rect.previewW(), h = rect.previewH();
+        float cx = x + w * .5f;
+        int top = ColorUtil.withAlphaFloat(0xFF202C40, ease);
+        int bottom = ColorUtil.withAlphaFloat(0xFF101722, ease);
+        draw.drawGradient(null, x, y, w, h, 9, top, top, bottom, bottom);
+        draw.drawOutline(null, x, y, w, h, 9, .6f, ColorUtil.withAlphaFloat(accent, .16f * ease));
+        String label = trimTextToWidth(Fonts.b, previewName, 8.6f, w-10);
+        Fonts.b.a(null, label, cx - Fonts.b.a(label, 8.6f)*.5f, Fonts.b.a(8.6f, y+11),
+                8.6f, ColorUtil.withAlphaFloat(0xFFF0F5FF, ease));
+        String hint = "ЛКМ  ·  Вращать";
+        Fonts.sfRegular.a(null, hint, cx - Fonts.sfRegular.a(hint, 7.3f)*.5f, Fonts.sfRegular.a(7.3f,y+h-10),
+                7.3f, ColorUtil.withAlphaFloat(accent, ease * (rotatingAccount ? 1f : .68f)));
+    }
+
     private void insertFilteredAccountText(String raw) {
+        rollingNickname = false;
+        raw = raw.replaceAll("[^a-zA-Z0-9_]", "");
+        if (raw.isEmpty()) {
+            setAccountStatus("Используйте латинские буквы, цифры и _", true);
+            return;
+        }
+        accountStatusMessage = null;
         if (accountInputAllSelected) {
             accountInput.setLength(0);
             accountCursor = 0;
@@ -1294,6 +1405,29 @@ public class EggTitleScreen extends Screen {
         long handle = minecraft.getWindow().handle();
         return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
                 || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
+    }
+
+    // Only the glyphs change. The input buffer always contains the final login.
+    private static void drawNicknameRoll(String name, float x, float y, float width, float progress, float alpha) {
+        float size = 8.4f;
+        float slot = Math.min(7f, width / name.length());
+        int tick = (int)(progress * 24);
+        float finalX = x;
+        for (int i = 0; i < name.length(); i++) {
+            float stop = .19f + .72f * i / Math.max(1, name.length() - 1);
+            float settle = smooth(Math.clamp((progress-stop)/.09f, 0f, 1f));
+            String target = String.valueOf(name.charAt(i));
+            boolean locked = progress >= stop;
+            int index = Math.floorMod(name.hashCode() + 13*i + tick*(7 + i%5), REEL.length());
+            String glyph = locked ? target : String.valueOf(REEL.charAt(index));
+            float reelX = x + (i+.5f)*slot - Fonts.sfRegular.a(glyph, size)*.5f;
+            float slide = smooth(Math.clamp((progress - stop + .16f)/.22f, 0f, 1f));
+            float gx = Mth.lerp(slide, reelX, finalX);
+            float gy = locked ? y - .85f*Mth.sin(settle*Mth.PI) : y + .55f*Mth.sin(i*1.7f + tick);
+            int color = locked ? ColorUtil.interpolate(0xFF92D6FF, 0xFFECEFF7, settle) : 0xFFA8BBD9;
+            Fonts.sfRegular.a(null, glyph, gx, gy, size, ColorUtil.withAlphaFloat(color, alpha*(locked ? 1f : .68f)));
+            finalX += Fonts.sfRegular.a(target, size);
+        }
     }
 
     private void renderAccountsDialog(float sw, float sh, float mouseX, float mouseY, long now, float hoverBlend) {
@@ -1319,6 +1453,7 @@ public class EggTitleScreen extends Screen {
         Fonts.b.a(null, "Аккаунты", rect.inputX + 17, Fonts.b.a(11f, titleCenter), 11f,
                 ColorUtil.withAlphaFloat(0xFFF4F6FC, ease));
 
+        drawAccountPreview(rect, ease, accent);
         boolean hovClose = accountsOpen && hitRect(mouseX, mouseY, rect.closeX, rect.closeY, rect.closeSize, rect.closeSize);
         accountCloseHover = Mth.lerp(hoverBlend, accountCloseHover, hovClose ? 1.0f : 0.0f);
         float crossW = Fonts.sfRegular.a("×", 10.0f);
@@ -1331,6 +1466,8 @@ public class EggTitleScreen extends Screen {
                 ColorUtil.withAlphaFloat(accent, ease * (accountInputFocused ? .43f : .13f)));
 
         String typed = accountInput.toString();
+        float roll = accountDie.progress(now);
+        if (roll >= 1f || typed.isEmpty()) rollingNickname = false;
         float inputTextX = rect.inputX + 8.0f;
         float inputTextY = Fonts.sfRegular.a(8.4f, rect.inputY + rect.inputH * 0.5f);
         ScissorUtil.a((Matrix3x2f) null, rect.inputX + 4.0f, rect.inputY + 1.0f, rect.inputW - 8.0f, rect.inputH - 2.0f);
@@ -1338,6 +1475,8 @@ public class EggTitleScreen extends Screen {
             if (typed.isEmpty()) {
                 Fonts.sfRegular.a(null, "Новый никнейм", inputTextX, inputTextY, 8.4f,
                         ColorUtil.withAlphaFloat(0xFF9BA7BC, ease));
+            } else if (rollingNickname) {
+                drawNicknameRoll(typed, inputTextX, inputTextY, rect.inputW - 16, roll, ease);
             } else {
                 if (accountInputFocused && accountInputAllSelected) {
                     float selW = Math.min(rect.inputW - 14.0f, Fonts.sfRegular.a(typed, 8.4f));
@@ -1347,7 +1486,7 @@ public class EggTitleScreen extends Screen {
                 Fonts.sfRegular.a(null, typed, inputTextX, inputTextY, 8.4f,
                         ColorUtil.withAlphaFloat(0xFFECEFF7, ease));
             }
-            if (accountInputFocused && ((now / 500_000_000L) % 2L == 0L)) {
+            if (accountInputFocused && !rollingNickname && ((now / 500_000_000L) % 2L == 0L)) {
                 String beforeCursor = typed.substring(0, Mth.clamp(accountCursor, 0, typed.length()));
                 float curX = inputTextX + Fonts.sfRegular.a(beforeCursor, 8.4f);
                 Draw2DProcessor.INSTANCE.drawRect(null, curX, rect.inputY + 5.0f, 1.0f, rect.inputH - 10.0f, 0.5f,
@@ -1370,11 +1509,11 @@ public class EggTitleScreen extends Screen {
 
         boolean hovRand = accountsOpen && hitRect(mouseX, mouseY, rect.randX, rect.inputY, rect.randW, rect.inputH);
         accountRandomHover = Mth.lerp(hoverBlend, accountRandomHover, hovRand ? 1.0f : 0.0f);
-        int randBg = ColorUtil.interpolate(0x19FFFFFF, 0x35FFFFFF, accountRandomHover);
-        Draw2DProcessor.INSTANCE.drawRect(null, rect.randX, rect.inputY, rect.randW, rect.inputH, 6f,
-                ColorUtil.withAlphaFloat(randBg, ease));
-        drawDiceIcon(rect.randX + rect.randW * 0.5f, rect.inputY + rect.inputH * 0.5f,
-                ColorUtil.withAlphaFloat(ColorUtil.interpolate(0xFFB4BED2, 0xFFFFFFFF, accountRandomHover), ease));
+        int randBg = ColorUtil.interpolate(0xFF202839, 0xFF344662, accountRandomHover);
+        draw.drawRect(null, rect.randX, rect.inputY, rect.randW, rect.inputH, 6f, ColorUtil.withAlphaFloat(randBg, ease));
+        draw.drawOutline(null, rect.randX, rect.inputY, rect.randW, rect.inputH, 6f, .6f,
+                ColorUtil.withAlphaFloat(accent, (.13f + .31f * accountRandomHover)*ease));
+        accountDie.draw(rect.randX + rect.randW*.5f, rect.inputY + rect.inputH*.5f, accountRandomHover, ease);
 
         if (rect.hasError) {
             Fonts.sfRegular.a(null, trimTextToWidth(Fonts.sfRegular, accountStatusMessage, 7.3f, rect.listW),
@@ -1410,11 +1549,12 @@ public class EggTitleScreen extends Screen {
                     float deleteY = rect.deleteY(rowY);
                     boolean overDelete = overRow && hitRect(mouseX, mouseY, deleteX, deleteY, ACCOUNT_DELETE_SIZE, ACCOUNT_DELETE_SIZE);
                     float centerY = rowY + ACCOUNT_ROW_HEIGHT * .5f;
-                    int tint = active ? accent : 0xFFFFFFFF;
-                    int left = ColorUtil.withAlphaFloat(tint, ease * ((active ? .17f : .05f) + (overRow ? .05f : 0)));
+                    boolean selected = nick.equalsIgnoreCase(previewName);
+                    int tint = selected ? accent : 0xFFFFFFFF;
+                    int left = ColorUtil.withAlphaFloat(tint, ease * ((selected ? .17f : .05f) + (overRow ? .05f : 0)));
                     int right = ColorUtil.withAlphaFloat(tint, ease * (overRow ? .09f : .035f));
                     draw.drawGradient(null, rect.listX, rowY, rowWidth, ACCOUNT_ROW_HEIGHT, 8, left, right, left, right);
-                    if (active) {
+                    if (selected) {
                         draw.drawOutline(null, rect.listX, rowY, rowWidth, ACCOUNT_ROW_HEIGHT, 8, .6f,
                                 ColorUtil.withAlphaFloat(accent, .26f * ease));
                     }
@@ -1427,7 +1567,7 @@ public class EggTitleScreen extends Screen {
                     if (active) {
                         draw.drawRect(null, nickX, subY - 1.4f, 2.8f, 2.8f, 1.4f, ColorUtil.withAlphaFloat(0xFF78E0B8, ease));
                     }
-                    String detail = active ? "Текущий аккаунт" : overRow && !overDelete ? "Войти" :
+                    String detail = active ? "Текущий аккаунт" : overRow && !overDelete ? "Двойной клик — войти" :
                             nick.equalsIgnoreCase(mgr.getOriginalUsername()) ? "Основной аккаунт" : "Локальный аккаунт";
                     Fonts.sfRegular.a(null, detail, nickX + (active ? 6 : 0), Fonts.sfRegular.a(7f, subY), 7f,
                             ColorUtil.withAlphaFloat(active ? 0xFF9AE6CA : 0xFFA0AABD, ease));
@@ -1462,39 +1602,31 @@ public class EggTitleScreen extends Screen {
         }
     }
 
-    private static final int[] AVATAR_COLORS = {0xFF96C5FF, 0xFFBBA3FF, 0xFF7CDECA,
-            0xFFFFB487, 0xFFF59BC0, 0xFFF6D684, 0xFF8FDEFF, 0xFFA8DE94};
-
-    // Local pixel portraits stay stable across sessions without a skin lookup.
-    private static void drawAccountAvatar(String nick, float x, float y, float alpha) {
-        int seed = nick.toLowerCase(java.util.Locale.ROOT).hashCode();
-        seed ^= seed >>> 16;
-        int color = AVATAR_COLORS[seed & 7];
-        var draw = Draw2DProcessor.INSTANCE;
-        draw.drawRect(null, x, y, 22, 22, 6, ColorUtil.withAlphaFloat(0xFF121722, alpha));
-        draw.drawRect(null, x, y, 22, 22, 6, ColorUtil.withAlphaFloat(color, alpha * .17f));
-        int face = ColorUtil.withAlphaFloat(color, alpha);
-        int edge = ColorUtil.withAlphaFloat(ColorUtil.interpolate(color, 0xFFFFFFFF, .48f), alpha);
-        float ears = 3 + ((seed >>> 3) & 3);
-        float eyes = 6 + ((seed >>> 5) & 1);
-        draw.drawRect(null, x + 5, y + 7, 12, 9, 0, face);
-        draw.drawRect(null, x + 7, y + 5, 8, 2, 0, edge);
-        for (int i = 0; i < 2; i++) {
-            draw.drawRect(null, x + (i == 0 ? ears : 20 - ears), y + 4, 2, 4, 0, edge);
-            draw.drawRect(null, x + 3 + i * 14, y + 10, 2, 4, 0, face);
-            draw.drawRect(null, x + (i == 0 ? eyes : 18 - eyes), y + 9, 4, 4, 0,
-                    ColorUtil.withAlphaFloat(0xFF172031, alpha));
-            draw.drawRect(null, x + (i == 0 ? eyes : 18 - eyes), y + 9, 1.5f, 1.5f, 0, edge);
-            draw.drawRect(null, x + 6 + i * 7, y + 16, 3, 2, 0, face);
+    private static net.minecraft.world.entity.player.PlayerSkin accountSkin(String nick) {
+        Minecraft mc = Minecraft.getInstance();
+        var skin = net.minecraft.client.resources.DefaultPlayerSkin.get(net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(nick));
+        if (AccountManager.isValidUsername(nick)) {
+            var profile = AccountManager.getInstance().skinProfile(nick);
+            var result = mc.playerSkinRenderCache().lookup(profile);
+            if (result.isDone() && !result.isCompletedExceptionally()) {
+                var ready = result.getNow(java.util.Optional.empty());
+                if (ready.isPresent()) skin = ready.get().playerSkin();
+            }
         }
+        return skin;
     }
-    private static void drawDiceIcon(float cx, float cy, int color) {
-        Draw2DProcessor.INSTANCE.drawOutline(null, cx - 5.0f, cy - 5.0f, 10.0f, 10.0f, 2.0f, 1.0f, color);
-        Draw2DProcessor.INSTANCE.drawRect(null, cx - 3.1f, cy - 3.1f, 1.8f, 1.8f, 0.9f, color);
-        Draw2DProcessor.INSTANCE.drawRect(null, cx + 1.3f, cy - 3.1f, 1.8f, 1.8f, 0.9f, color);
-        Draw2DProcessor.INSTANCE.drawRect(null, cx - 0.9f, cy - 0.9f, 1.8f, 1.8f, 0.9f, color);
-        Draw2DProcessor.INSTANCE.drawRect(null, cx - 3.1f, cy + 1.3f, 1.8f, 1.8f, 0.9f, color);
-        Draw2DProcessor.INSTANCE.drawRect(null, cx + 1.3f, cy + 1.3f, 1.8f, 1.8f, 0.9f, color);
+
+    private static void drawAccountAvatar(String nick, float x, float y, float alpha) {
+        if (alpha <= 0f) return;
+        Identifier texture = accountSkin(nick).body().texturePath();
+        var draw = Draw2DProcessor.INSTANCE;
+        int white = ColorUtil.withAlphaFloat(0xFFFFFFFF, alpha);
+        draw.drawRect(null, x, y, 22, 22, 5, ColorUtil.withAlphaFloat(0xFF101621, alpha));
+        var textures = draw.getTexturePipeline();
+        // Face and transparent outer head layer, in normalized 64x64 skin coordinates.
+        textures.drawPixelTexture(texture, x+1, y+1, 20, 8/64f, 8/64f, 8/64f, white, 4);
+        textures.drawPixelTexture(texture, x, y, 22, 40/64f, 8/64f, 8/64f, white, 5);
+        draw.drawOutline(null, x, y, 22, 22, 5, .55f, ColorUtil.withAlphaFloat(0x35FFFFFF, alpha));
     }
 
     private static String trimTextToWidth(Font font, String text, float size, float maxWidth) {
@@ -1515,9 +1647,9 @@ public class EggTitleScreen extends Screen {
         boolean hasRestore = orig != null && !mgr.isOriginalActive(minecraft) && list.stream().noneMatch(orig::equalsIgnoreCase);
         boolean hasError = accountStatusIsError && accountStatusMessage != null && System.nanoTime() < accountStatusUntilNanos;
 
-        float w = Math.min(244f, sw - 14f);
+        float w = Math.min(392f, sw - 14f);
         float padX = 10.0f;
-        float innerW = w - padX * 2.0f;
+        float innerW = w - padX * 2.0f - 10f - Math.min(132f, w * .305f);
         float headerH = 32f;
         float inputH = 23f;
         float errorH = hasError ? 12.0f : 0.0f;
@@ -1527,7 +1659,7 @@ public class EggTitleScreen extends Screen {
         float contentH = list.isEmpty() ? 0.0f : (list.size() - 1) * ACCOUNT_ROW_STRIDE + ACCOUNT_ROW_HEIGHT;
         float maxListH = 4 * ACCOUNT_ROW_STRIDE + ACCOUNT_ROW_HEIGHT;
         float listH = Math.min(contentH, Math.min(maxListH, Math.max(0.0f, sh - fixedH - 14.0f)));
-        float h = fixedH + listH;
+        float h = Math.max(fixedH + listH, Math.min(227f, sh - 14f));
 
         float ease = smooth(accountsAnim);
         float x = (sw - w) * 0.5f;
@@ -1588,16 +1720,17 @@ public class EggTitleScreen extends Screen {
         float titleH = TITLE_MASK.rows * (titleCellW * (8.0f / 6.0f));
         boolean compact = sh < 285.0f;
         float titleGap = compact ? 11.0f : 15.0f;
-        float btnH = compact ? 21f : 26f;
+        float btnH = compact ? 26f : 31f;
+        float accountH = compact ? 32f : 40f;
         float tileH = compact ? 39f : 49f;
         float gap = compact ? 5f : 7f;
         float circleSize = compact ? 21f : 24f;
-        float buttonsH = tileH + 2 * gap + 3 * btnH + circleSize;
+        float buttonsH = tileH + 3 * gap + accountH + btnH + circleSize;
         float colX = sw * .72f - colW * .5f;
         float titleY = (sh - titleH - titleGap - buttonsH) * .5f;
         float startY = titleY + titleH + titleGap;
         float circleY = startY + buttonsH - circleSize;
-        return new Layout(colX, startY, colW, btnH, gap, circleY, circleSize, tileH, titleY, titleW);
+        return new Layout(colX, startY, colW, btnH, accountH, gap, circleY, circleSize, tileH, titleY, titleW);
     }
 
     private static boolean hitRect(double mx, double my, float x, float y, float w, float h) {
@@ -1687,6 +1820,10 @@ public class EggTitleScreen extends Screen {
             float listX, float listY, float listW, float listH, float maxScroll,
             boolean hasError, boolean hasRestore, float restoreX, float restoreY, float restoreW, float restoreH
     ) {
+        private float previewX() { return listX + listW + 10f; }
+        private float previewW() { return x + w - 10f - previewX(); }
+        private float previewH() { return y + h - 10f - inputY; }
+
         private float rowWidth() {
             return listW - (maxScroll > 0.0f ? 5.0f : 0.0f);
         }
@@ -1713,19 +1850,22 @@ public class EggTitleScreen extends Screen {
 
     private record TitleMask(int cols, int rows, float[] levels) {}
 
-    private record Layout(float colX, float startY, float colW, float btnH, float gap,
+    private record Layout(float colX, float startY, float colW, float btnH, float accountH, float gap,
                           float circleY, float circleSize, float tileH, float titleY, float titleW) {
         float tileW() { return (colW - gap) * .5f; }
 
-        float buttonX(int index) { return index == 1 ? colX + tileW() + gap : colX; }
+        float buttonX(int index) { return index == 1 || index == 4 ? colX + tileW() + gap : colX; }
+
+        float buttonWidth(int index) { return index == 2 ? colW : tileW(); }
+        float buttonHeight(int index) { return index < 2 ? tileH : index == 2 ? accountH : btnH; }
 
         float buttonY(int index) {
-            return index < 2 ? startY : startY + tileH + gap + (index - 2) * btnH;
+            return index < 2 ? startY : startY + tileH + gap + (index == 2 ? 0 : accountH + gap);
         }
 
         boolean hitButton(int index, double mx, double my) {
             return hitRect(mx, my, buttonX(index), buttonY(index),
-                    index < 2 ? tileW() : colW, index < 2 ? tileH : btnH);
+                    buttonWidth(index), buttonHeight(index));
         }
 
         float circleX(int index) {

@@ -68,32 +68,6 @@ vec2 fracturePattern(vec3 p) {
     return vec2(second - nearest, hash3(owner + 67.1));
 }
 
-vec3 fractureIce(vec3 model, vec3 background, vec3 p, float heightFraction, float freeze, float rim) {
-    vec3 warped = p * vec3(3.8, 3.25, 3.8);
-    warped += (vec3(noise3(p * 9.0), noise3(p * 9.0 + 7.0), noise3(p * 9.0 + 14.0)) - 0.5) * 0.13;
-    vec2 pattern = fracturePattern(warped);
-    float pressure = smoothstep(0.045, 0.87, FreezeState.y);
-    float crackGrowth = smoothstep(heightFraction - 0.23, heightFraction + 0.12, pressure);
-    float aa = clamp(fwidth(pattern.x) * 0.72, 0.002, 0.028);
-    float seam = (1.0 - smoothstep(0.011, 0.022 + aa, pattern.x)) * crackGrowth;
-    float bevel = (1.0 - smoothstep(0.026, 0.062 + aa, pattern.x)) * crackGrowth;
-    float luminance = dot(model, vec3(0.299, 0.587, 0.114));
-    vec3 ice = mix(vec3(0.42, 0.68, 0.79), vec3(0.77, 0.94, 0.99), luminance * 0.62 + 0.18);
-    ice *= 0.91 + pattern.y * 0.16;
-
-    vec3 grains = p * 25.0;
-    vec3 grainOffset = abs(fract(grains) - 0.5);
-    float chip = max(grainOffset.x, max(grainOffset.y, grainOffset.z));
-    float frost = step(0.85, hash3(floor(grains))) * (1.0 - smoothstep(0.12, 0.30, chip));
-
-    vec3 skinDetail = mix(vec3(luminance), model, 0.68);
-    ice = mix(mix(background, ice, 0.90), skinDetail, 0.33);
-    ice = mix(ice, vec3(0.89, 0.99, 1.0), frost * 0.68 + max(0.0, bevel - seam) * 0.64);
-    ice = mix(ice, vec3(0.19, 0.37, 0.46), seam * (0.42 + 0.28 * pattern.y));
-    vec3 color = mix(model, ice, freeze);
-    return mix(color, vec3(0.89, 0.99, 1.0), rim * 0.60);
-}
-
 void main() {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     vec4 ent = texelFetch(Sampler1, pixel, 0);
@@ -112,14 +86,50 @@ void main() {
     vec3 localPos = relPos - VictimOrigin.xyz;
 
     float hNorm = clamp(localPos.y / max(VictimOrigin.w, 0.4), -0.1, 1.3);
-    float edgeWave = (noise3(localPos * 6.5 + vec3(0.0, FreezeState.z * 0.35, 0.0)) - 0.5) * 0.075;
-    float front = FreezeState.x;
-    float steppedFront = floor(hNorm * 48.0) / 48.0 + edgeWave;
-    float freeze = 1.0 - smoothstep(front - 0.062, front + 0.009, steppedFront);
-    float rim = smoothstep(front - 0.08, front - 0.012, steppedFront)
-            * (1.0 - smoothstep(front, front + 0.026, steppedFront));
+    vec3 p = localPos;
+    vec3 dx = dFdx(relPos), dy = dFdy(relPos);
+    vec3 view = normalize(-relPos);
+    vec3 n = cross(dx, dy);
+    n = dot(n,n) > 1e-22 ? normalize(n) : view;
+    if (dot(n,view) < 0.0) n = -n;
 
-    vec3 background = texelFetch(Sampler0, pixel, 0).rgb;
-    vec3 fractured = fractureIce(ent.rgb, background, localPos, hNorm, freeze, rim);
-    fragColor = vec4(fractured, clamp(FreezeState.w, 0.0, 1.0));
+    // Keep inclusions attached to the ice even when the camera moves.
+    vec3 warp = vec3(noise3(p*6.0), noise3(p*8.0+9.3), noise3(p*15.0+2.6)) - 0.5;
+    float grain = noise3(p*79.0);
+    float frostLine = FreezeState.x - hNorm - dot(warp, vec3(0.094,0.043,0.032)) - 0.018*(grain-0.5);
+    float frozen = smoothstep(-0.02,0.055,frostLine);
+    float lip = exp(-abs(frostLine)*34.0);
+    vec2 cell = fracturePattern(p*vec3(3.2,2.7,3.2) + warp*0.21 + 0.038*grain);
+    float aa = clamp(fwidth(cell.x)*0.55,0.004,0.055);
+    float stress = sqrt(max(0.0,FreezeState.y));
+    float range = length(p/ max(VictimOrigin.w,0.4) - vec3(0,0.61,0)) + warp.z*0.10;
+    float wave = stress*0.99 - range;
+    float openIce = smoothstep(-0.035,0.08,wave);
+    float seam = (1.0-smoothstep(0.004,0.012+aa,cell.x))*openIce;
+    float bevel = (1.0-smoothstep(0.018,0.052+aa,cell.x))*openIce;
+    float flash = exp(-abs(wave)*19.0)*openIce;
+
+    n = normalize(n + warp*0.085 + (cell.y-0.5)*openIce*vec3(0.13,0.05,-0.09));
+    float rim = pow(1.0-clamp(dot(view,n),0.0,1.0),3.0);
+    vec3 reflected = reflect(-view,n);
+    float sky = smoothstep(-0.35,0.7,reflected.y);
+    float shine = pow(max(dot(reflected,normalize(vec3(0.35,0.90,0.25))),0.0),46.0);
+    vec2 slope = vec2(dot(n,dx)/max(length(dx),1e-7),dot(n,dy)/max(length(dy),1e-7));
+    vec2 uv = gl_FragCoord.xy/texSize;
+    vec2 bend = (slope + warp.xy*0.55 + (cell.y-0.5)*openIce)*clamp(0.024/max(length(relPos),0.5),0.001,0.012);
+    bend.x *= texSize.y/texSize.x;
+    vec4 inner = texture(Sampler1,clamp(uv+bend,0.0,1.0));
+    vec3 skin = mix(ent.rgb,inner.rgb,inner.a*0.65);
+    vec3 scene = texture(Sampler0,clamp(uv-bend*1.6,0.0,1.0)).rgb;
+    float light = dot(skin,vec3(0.21,0.72,0.07));
+    vec3 ice = mix(vec3(0.045,0.27,0.42),vec3(0.53,0.87,0.96),clamp(light*0.78+sky*0.26+warp.x*0.24,0.0,1.0));
+    ice = mix(ice,skin*vec3(0.66,0.91,1.0),0.28);
+    ice = mix(ice,scene*vec3(0.68,0.94,1.0),0.15);
+    float layers = noise3(vec3(p.x*7.0,(p.y+p.x*0.36-p.z*0.21)*46.0+warp.y*2.7,p.z*8.0));
+    float mist = smoothstep(0.43,0.91,layers*0.6 + grain*0.4 + warp.x*0.39);
+    float bubbles = smoothstep(0.78,0.94,grain)*(1.0-smoothstep(0.012,0.035,length(dx)));
+    ice = mix(ice,vec3(0.83,0.96,1.0),clamp(0.42*mist+0.56*bubbles+0.63*rim+0.17*sky,0.0,1.0));
+    ice *= 1.0-0.43*(bevel-seam);
+    ice += vec3(0.62,0.88,1.0)*(seam*(0.62+0.36*cell.y)+flash*(bevel+0.18)+lip*0.61+shine*0.83);
+    fragColor = vec4(mix(ent.rgb,ice,frozen),clamp(FreezeState.w,0.0,1.0));
 }

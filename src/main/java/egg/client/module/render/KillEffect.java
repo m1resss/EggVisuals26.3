@@ -72,6 +72,7 @@ public class KillEffect extends Module {
     private static final String ASCENSION = "Вознесение";
     private static final String ICE = "Лед";
     private static final String ASH = "Пепел";
+    private static final String MAMA_BIRD = "Мама птица";
     private static final String LOTUS = "Лотос";
     private static final String SHAHED = "Шахед";
     private static final String CRYSTAL_IMPALE = "Кристалл";
@@ -79,7 +80,7 @@ public class KillEffect extends Module {
     private static final long ASCENSION_DURATION = 1_650_000_000L;
 
     private final ModeSetting mode = new ModeSetting("Эффект", "Бабочки", "Тип эффекта при смерти противника",
-            "Бабочки", ASCENSION, ICE, ASH, SHAHED, CRYSTAL_IMPALE, FORTNITE, LOTUS) {
+            "Бабочки", ASCENSION, ICE, ASH, SHAHED, CRYSTAL_IMPALE, FORTNITE, LOTUS, MAMA_BIRD) {
         @Override
         public void set(String value) {
             String normalized = "Лед1".equals(value) || "Лед2".equals(value) ? ICE : ASH.equalsIgnoreCase(value) ? ASH : value;
@@ -105,6 +106,7 @@ public class KillEffect extends Module {
 
     private final List<Ascension> ascensions = new ArrayList<>();
     private final Map<Entity, Long> hiddenOriginals = new IdentityHashMap<>();
+    private final egg.client.render.world.MamaBirdRenderer birds = new egg.client.render.world.MamaBirdRenderer();
     private final KillModelPass killModel = new KillModelPass();
     private final IceFreezeKillRenderer iceFreeze = new IceFreezeKillRenderer(killModel);
     private final AshKillRenderer ash = new AshKillRenderer(killModel);
@@ -133,8 +135,8 @@ public class KillEffect extends Module {
         butterflyTrails.setVisible(() -> "Бабочки".equals(mode.get()));
         butterflyRainbow.setVisible(() -> "Бабочки".equals(mode.get()));
 
-        syncColor.setVisible(() -> !mode.is(SHAHED) && !isMaterialEffect());
-        color.setVisible(() -> !mode.is(SHAHED) && !mode.is(CRYSTAL_IMPALE) && !mode.is(FORTNITE) && !isMaterialEffect() && !syncColor.isEnabled());
+        syncColor.setVisible(() -> !mode.is(MAMA_BIRD) && !mode.is(SHAHED) && !isMaterialEffect());
+        color.setVisible(() -> !mode.is(MAMA_BIRD) && !mode.is(SHAHED) && !mode.is(CRYSTAL_IMPALE) && !mode.is(FORTNITE) && !isMaterialEffect() && !syncColor.isEnabled());
         shahedFireColor.setVisible(() -> mode.is(SHAHED) || mode.is(ASH));
         crystalColor.setVisible(() -> mode.is(CRYSTAL_IMPALE) && !syncColor.isEnabled());
         fortniteColor.setVisible(() -> mode.is(FORTNITE) && !syncColor.isEnabled());
@@ -207,6 +209,9 @@ public class KillEffect extends Module {
             String curMode = mode.get();
             if ("Бабочки".equals(curMode)) {
                 spawnButterflySwarm(entity);
+            } else if (MAMA_BIRD.equals(curMode)) {
+                birds.spawn(mc,entity.position(),sound.isEnabled());
+                hiddenOriginals.put(entity,System.nanoTime());
             } else if (LOTUS.equals(curMode)) {
                 if (spawnLotus(entity.position(), entity.getBbHeight(), captureAscensionModel(entity))) hiddenOriginals.put(entity, System.nanoTime());
             } else if (ASCENSION.equals(curMode)) {
@@ -356,6 +361,8 @@ public class KillEffect extends Module {
         String curMode = mode.get();
         if ("Бабочки".equals(curMode)) {
             spawnButterflySwarmAt(bx, by, bz, height);
+        } else if (MAMA_BIRD.equals(curMode)) {
+            birds.spawn(mc,new Vec3(bx,by,bz),sound.isEnabled());
         } else if (LOTUS.equals(curMode)) {
             spawnLotus(new Vec3(bx, by, bz), height, model);
         } else if (ASCENSION.equals(curMode)) {
@@ -409,7 +416,7 @@ public class KillEffect extends Module {
     }
 
     public boolean shouldHideOriginal(Entity entity) {
-        if (!isEnabled() || (!mode.is(LOTUS) && !mode.is(ASCENSION) && !mode.is(SHAHED) && !mode.is(CRYSTAL_IMPALE) && !mode.is(FORTNITE) && !isMaterialEffect())) return false;
+        if (!isEnabled() || (!mode.is(MAMA_BIRD) && !mode.is(LOTUS) && !mode.is(ASCENSION) && !mode.is(SHAHED) && !mode.is(CRYSTAL_IMPALE) && !mode.is(FORTNITE) && !isMaterialEffect())) return false;
         if (!(entity instanceof LivingEntity living) || !living.isDeadOrDying()) return false;
         if (!hiddenOriginals.containsKey(entity)) {
             onEntityDeath(entity);
@@ -696,6 +703,8 @@ public class KillEffect extends Module {
         crystalImpale.renderWorld3D(mc, matrices, camera, immediate, camPos, sound.isEnabled());
         fortniteDrone.render(mc, matrices, camera, immediate, camPos);
         lotus.render(mc, matrices, camera, immediate, camPos);
+        if (mode.is(MAMA_BIRD)) birds.render(mc,camera,camPos,sound.isEnabled());
+        else birds.clear(mc);
     }
 
     public void endRenderFrame() {
@@ -711,6 +720,7 @@ public class KillEffect extends Module {
         crystalImpale.clear();
         fortniteDrone.clear();
         lotus.clear();
+        birds.clear(mc);
         worldEchoRenderer.clear();
         killModel.clear();
     }

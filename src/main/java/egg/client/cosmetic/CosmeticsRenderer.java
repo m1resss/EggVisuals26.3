@@ -50,6 +50,9 @@ public class CosmeticsRenderer extends RenderLayer<AvatarRenderState, PlayerMode
                 }
             }
         }
+        if (entity instanceof Player wearer && Globals.wearsCape(wearer)) {
+            DynamicCape.submit(matrices, queue, getParentModel(), state, wearer, light);
+        }
         if (isLocal || state.id <= 0) {
             CosmeticsManager.getInstance().renderAttached(matrices, queue, getParentModel(), light);
             return;

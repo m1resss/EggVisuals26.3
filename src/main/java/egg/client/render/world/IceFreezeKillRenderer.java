@@ -45,6 +45,9 @@ public final class IceFreezeKillRenderer {
             Identifier.fromNamespaceAndPath("egg", "textures/world/snowflake_8.png")
     };
 
+    private static final Identifier RIME = Identifier.fromNamespaceAndPath("egg", "textures/world/frost_field.png");
+    private record Rime(Vec3 center, float radius, int rotation, long start) {}
+    private final List<Rime> frost = new ArrayList<>();
     private final List<FreezeEffect> effects = new ArrayList<>();
     private final List<IceShard> shards = new ArrayList<>();
     private final List<IceSparkle> sparkles = new ArrayList<>();
@@ -80,6 +83,8 @@ public final class IceFreezeKillRenderer {
         }
         FreezeEffect effect = new FreezeEffect(world, origin, (float) h, (float) w, model, spikes, System.nanoTime());
         effects.add(effect);
+        if (frost.size() >= MAX_EFFECTS) frost.removeFirst();
+        frost.add(new Rime(origin, (float)(0.84 + w * 0.52), random.nextInt(256), effect.startedNanos));
 
         for (int i = 0; i < 12; i++) {
             spawnAmbientSnowflake(origin, w, h, true);
@@ -169,7 +174,7 @@ public final class IceFreezeKillRenderer {
             }
         }
 
-        if (effects.isEmpty() && shards.isEmpty() && sparkles.isEmpty()) {
+        if (effects.isEmpty() && shards.isEmpty() && sparkles.isEmpty() && frost.isEmpty()) {
             return;
         }
 
@@ -178,6 +183,7 @@ public final class IceFreezeKillRenderer {
             renderFrozenEntityPass(client, effect, age, matrices, camera, camPos);
         }
 
+        if (!frost.isEmpty()) renderRime(now, camPos);
         updateShards(client, dt);
         updateSparkles(dt);
 
@@ -187,6 +193,45 @@ public final class IceFreezeKillRenderer {
 
         if (!sparkles.isEmpty()) {
             renderSparkles(camera, immediate, camPos);
+        }
+    }
+
+    private void renderRime(long now, Vec3 cam) {
+        final long lifetime = 1_680_000_000L;
+        frost.removeIf(f -> now - f.start >= lifetime);
+        if (frost.isEmpty()) return;
+        if (meshAllocator == null) meshAllocator = new ByteBufferBuilder(65536);
+        try {
+            BufferBuilder mesh = new BufferBuilder(meshAllocator, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (Rime f : frost) {
+                Vec3 p = f.center;
+                int y = Mth.floor(p.y - 0.001);
+                int time = Math.round(255f * (now - f.start) / lifetime);
+                float elapsed = (now - f.start) * 1e-9f;
+                int wave = Math.round(255f * Mth.clamp((elapsed - SHATTER_AT_SEC) / 0.20f, 0f, 1f));
+                // Clip to level collision surfaces so the frost stops at ledges.
+                for (int x = Mth.floor(p.x-f.radius); x <= Mth.floor(p.x+f.radius); x++) {
+                    for (int z = Mth.floor(p.z-f.radius); z <= Mth.floor(p.z+f.radius); z++) {
+                        BlockPos pos = new BlockPos(x,y,z);
+                        var shape = lastWorld.getBlockState(pos).getCollisionShape(lastWorld,pos);
+                        if (shape.isEmpty()) continue;
+                        for (var box : shape.toAabbs()) {
+                            if (Math.abs(y + box.maxY - p.y) > 0.002) continue;
+                            for (int i = 0; i < 4; i++) {
+                                double px = x + (i == 0 || i == 3 ? box.minX : box.maxX);
+                                double pz = z + (i < 2 ? box.minZ : box.maxZ);
+                                mesh.addVertex((float)(px-cam.x),(float)(p.y+0.009-cam.y),(float)(pz-cam.z))
+                                        .setUv((float)((px-p.x)/f.radius),(float)((pz-p.z)/f.radius))
+                                        .setColor(time, f.rotation, wave, 255);
+                            }
+                        }
+                    }
+                }
+            }
+            var built = mesh.build();
+            if (built != null) MeshDrawUtil.drawLabeledTextured(Pipelines.ICE_RIME, built, "egg ice rime", RIME);
+        } finally {
+            meshAllocator.discard();
         }
     }
 
@@ -389,7 +434,9 @@ public final class IceFreezeKillRenderer {
         }
         float diff = 0.56f + 0.44f * Math.abs(normal.dot(lightDir));
         float fresnel = (float) Math.pow(1.0f - Math.abs(normal.dot(toCam)), 1.85);
-        float boost = bright ? 1.08f : 0.96f;
+        float reflection = 2f * normal.dot(lightDir) * normal.dot(toCam) - lightDir.dot(toCam);
+        float glint = (float)Math.pow(Mth.clamp(reflection, 0f, 1f), 38);
+        float boost = (bright ? 1.08f : 0.96f) + glint * 1.25f;
         int r = Mth.clamp(Math.round(162 * diff * boost + 90.0f * fresnel), 0, 255);
         int g = Mth.clamp(Math.round(220 * diff * boost + 35.0f * fresnel), 0, 255);
         int b = Mth.clamp(Math.round(244 * diff * boost + 12.0f * fresnel), 0, 255);
@@ -658,6 +705,7 @@ public final class IceFreezeKillRenderer {
 
     public void clear() {
         effects.clear();
+        frost.clear();
         shards.clear();
         sparkles.clear();
         lastFrameNanos = 0L;

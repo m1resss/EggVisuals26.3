@@ -83,13 +83,6 @@ public class KeyboardMixin {
                     ci.cancel();
                     return;
                 }
-            } else if (!(minecraft.gui.screen() instanceof ClickGuiScreen)
-                    && !(minecraft.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen)
-                    && !(minecraft.gui.screen() instanceof egg.client.ui.screen.EggTitleScreen)) {
-                egg.client.module.misc.Rollback rollback = ModuleManager.getInstance().getModule(egg.client.module.misc.Rollback.class);
-                if (rollback != null) {
-                    rollback.handleGlobalKey(key);
-                }
             }
         }
     }

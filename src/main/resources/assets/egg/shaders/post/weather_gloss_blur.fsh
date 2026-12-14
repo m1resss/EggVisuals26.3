@@ -20,8 +20,7 @@ layout(location = 1) in vec2 oneTexel;
 layout(location = 0) out vec4 fragColor;
 
 float linearDepth(float depth) {
-    float ndc = depth * 2.0 - 1.0;
-    return 2.0 * NearPlane * FarPlane / (FarPlane + NearPlane - ndc * (FarPlane - NearPlane));
+    return (NearPlane * FarPlane) / (NearPlane + clamp(depth, 0.0, 1.0) * (FarPlane - NearPlane));
 }
 
 void main() {

@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import egg.client.module.ModuleManager;
 import egg.client.module.misc.ServerAssistant;
+import egg.client.module.render.AppleSkin;
 import egg.client.module.render.Cooldowns;
 import egg.client.module.render.Crosshair;
 import egg.client.module.render.Hotbar;
@@ -28,6 +29,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Hud.class)
 public abstract class InGameHudMixin {
     @Shadow protected abstract Player getCameraPlayer();
+
+    @Inject(method = "extractFood", at = @At("TAIL"))
+    private void egg$renderSaturation(GuiGraphicsExtractor context, Player player, int foodY, int right, CallbackInfo ci) {
+        AppleSkin skin = ModuleManager.getInstance().getModule(AppleSkin.class);
+        if (skin != null && skin.isEnabled()) {
+            GuiOverlays.beforeGui(context, () -> skin.render(context, player, foodY, right));
+        }
+    }
 
     @Inject(method = "extractItemHotbar", at = @At("HEAD"))
     private void egg$renderGlassHotbar(GuiGraphicsExtractor context, DeltaTracker deltaTracker, CallbackInfo ci) {

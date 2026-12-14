@@ -1,6 +1,4 @@
 package egg.client.module.render;
-import egg.client.render.hud.WidgetLayout;
-import egg.client.render.hud.TargetLayout.Spec;
 
 import egg.client.command.waypoint.WaypointManager;
 import egg.client.config.ConfigManager;
@@ -36,41 +34,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 
-public class EventTracker extends Module implements WidgetLayout.Editable {
-    private final WidgetLayout layout = new WidgetLayout(this,174,54,1,
-            new Spec("Заголовок",8,5,84,11),
-            new Spec("Значок",8,24,20,20),
-            new Spec("Событие",34,21,96,12),
-            new Spec("Координаты",34,35,96,11),
-            new Spec("Таймер",133,34,35,12),
-            new Spec("Направление",145,19,12,12));
-    @Override public WidgetLayout parts(){return layout;}
-    @Override public void previewParts(GuiGraphicsExtractor context,float x,float y,float zoom){
-        layout.preview(x,y,zoom,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-        drawEventPart(context,0,null);
-    }
-    private void drawEventPart(GuiGraphicsExtractor g,int row,ActiveEvent e){
-        Minecraft mc=Minecraft.getInstance();
-        if(row==0)layout.cell(0,0).text("События",10,0xFFFFFFFF,false);
-        var icon=layout.cell(1,row);
-        if(icon.visible())IconRenderer.drawTextureIcon(g,(e==null?EventType.MYSTIC:e.type).getIcon(),
-                icon.x(),icon.y(),icon.w(),icon.h(),0xFFFFFFFF);
-        layout.cell(2,row).text(e==null?"Мистический сундук":e.title,9.8f,0xFFF4F6FE,false);
-        layout.cell(3,row).text(e==null?"310, 540 · 85м":String.format(Locale.US,"%d, %d · %.0fм",e.x,e.z,e.getDistance(mc)),8.5f,0xFFADB8CA,false);
-        long seconds=e==null?263:Math.max(0,e.getRemainingMs()/1000);
-        boolean open=e!=null && e.opened;
-        layout.cell(4,row).text(open?"ОТКРЫТ":String.format(Locale.US,"%02d:%02d",seconds/60,seconds%60),8.5f,open?0xFF78E8AC:0xFFFFFFFF,true);
-        var arrow=layout.cell(5,row);
-        if(arrow.visible()){
-            g.pose().pushMatrix();
-            try{
-                g.pose().translate(arrow.cx(),arrow.cy());
-                g.pose().rotate((float)Math.toRadians(e==null?35:e.getAngleDeg(mc)));
-                IconRenderer.drawTextureIcon(g,ARROW_ICON,-arrow.w()/2,-arrow.h()/2,arrow.w(),arrow.h(),0xFFE0E7FA);
-            }finally{g.pose().popMatrix();}
-        }
-    }
-
+public class EventTracker extends Module {
     private static EventTracker instance;
 
     public static EventTracker getInstance() {
@@ -203,7 +167,7 @@ public class EventTracker extends Module implements WidgetLayout.Editable {
         posX.setVisible(() -> false);
         posY.setVisible(() -> false);
 
-        contextMenu.addToggle("Шапка", () -> showHeader.isEnabled(), () -> { layout.custom.set(false); showHeader.toggle(); });
+        contextMenu.addToggle("Шапка", () -> showHeader.isEnabled(), () -> { showHeader.toggle(); });
         contextMenu.addToggle("Стрелка у прицела", () -> crosshairArrow.isEnabled(), () -> crosshairArrow.toggle());
         contextMenu.addToggle("Скрывать на экране", () -> hideOnScreen.isEnabled(), () -> hideOnScreen.toggle());
         contextMenu.addToggle("Авто-метка", () -> autoWaypoint.isEnabled(), () -> autoWaypoint.toggle());
@@ -386,7 +350,7 @@ public class EventTracker extends Module implements WidgetLayout.Editable {
 
         updateEvents();
 
-        boolean inChat = mc.gui.screen() != null && (mc.gui.screen().getClass().getSimpleName().contains("ChatScreen") || mc.gui.screen() instanceof egg.client.ui.HudEditorScreen);
+        boolean inChat = mc.gui.screen() != null && (mc.gui.screen().getClass().getSimpleName().contains("ChatScreen"));
         if (activeEvents.isEmpty() && !inChat) {
             return;
         }
@@ -425,14 +389,6 @@ public class EventTracker extends Module implements WidgetLayout.Editable {
             displayList.add(new ActiveEvent(EventType.MYSTIC, "Мистический сундук", (int) mc.player.getX() + 500, 70, (int) mc.player.getZ() - 400, 600_000L));
         }
 
-        if(layout.custom.get()){
-            layout.place(posX.getValueFloat(),posY.getValueFloat(),s,
-                    displayList.size(),false,1f,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-            lastX=layout.x; lastY=layout.y; lastW=layout.w; lastH=layout.h;
-            for(int i=0;i<displayList.size();i++)drawEventPart(context,i,displayList.get(i));
-            DrawBatcher.flushPending();
-            return;
-        }
         float cardW = 168.0f * s;
         float headerH = showHeader.get() ? 19.0f * s : 4.0f * s;
         float itemH = 34.0f * s;

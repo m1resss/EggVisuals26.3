@@ -1,6 +1,5 @@
 package egg.client.mixin;
 
-import egg.client.ui.HudEditorScreen;
 import egg.client.module.ModuleManager;
 import egg.client.module.render.Interface;
 import egg.client.module.render.PotionHUD;
@@ -54,11 +53,11 @@ public class ChatScreenMixin {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void onRenderChatScreenTail(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        GuiOverlays.beforeGui(context, () -> { egg$renderHudEditor(context, mouseX, mouseY); HudEditorScreen.chatButton(mouseX, mouseY); });
+        GuiOverlays.beforeGui(context, () -> egg$renderChatOverlays(context, mouseX, mouseY));
     }
 
     @Unique
-    private void egg$renderHudEditor(GuiGraphicsExtractor context, int mouseX, int mouseY) {
+    private void egg$renderChatOverlays(GuiGraphicsExtractor context, int mouseX, int mouseY) {
         Interface iface = ModuleManager.getInstance().getModule(Interface.class);
         if (iface != null && iface.isEnabled()) {
             iface.renderChatOverlay(context, mouseX, mouseY);
@@ -95,10 +94,6 @@ public class ChatScreenMixin {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void onChatMouseClicked(MouseButtonEvent click, boolean bl, CallbackInfoReturnable<Boolean> cir) {
-        if (HudEditorScreen.open((ChatScreen)(Object)this,click)) {
-            cir.setReturnValue(true);
-            return;
-        }
         if (HudContextMenu.clickActive(click.x(), click.y(), egg.client.util.InputAccess.legacyMouseButton(click.button()))) {
             cir.setReturnValue(true);
             return;

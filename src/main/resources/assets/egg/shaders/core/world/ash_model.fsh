@@ -44,38 +44,38 @@ void main() {
     vec4 point = InvViewProj * vec4(ndc, ndcDepth, 1.0);
     vec3 p = point.xyz / point.w - VictimOrigin.xyz;
     float height = p.y / max(VictimOrigin.w, 0.4);
-    vec3 drift = vec3(p.x + .26*p.y, p.y - .17*p.z, p.z - .18*p.x);
-    float grain = ashNoise(drift * vec3(26., 35., 26.));
-    float coarse = ashNoise(p * vec3(6.0, 8.0, 6.0));
-    float burn = BurnState.x - height + (coarse - 0.5) * 0.15;
-    float charred = smoothstep(-0.04, 0.105, burn);
-    float hotFront = 1.0 - smoothstep(0.012, 0.090, abs(burn));
-    float gone = (1.13 - height) + (grain - .5)*.19 + (coarse - .5)*.24
-                 + .053*sin(drift.x*9. + drift.z*6. + height*5.);
-    if (BurnState.y > 0.0 && gone < BurnState.y) discard;
-    gl_FragDepth = depth;
+    vec3 q = p / max(VictimOrigin.w,0.4);
+    vec3 grainAxis = p + vec3(0.35*p.y,0.16*p.z,-0.2*p.x);
+    float patch = ashNoise(grainAxis*5.7);
+    float grain = ashNoise(grainAxis*24.0);
+    float flecks = ashNoise(p*88.0);
+    float rough = 0.21*(patch-0.5)+0.085*(grain-0.5)+0.036*(flecks-0.5);
+    float ignition = BurnState.x - length(q-vec3(0,0.62,0)) + rough;
+    float charred = smoothstep(-0.055,0.04,ignition);
+    float front = exp(-abs(ignition)*24.0);
 
-    float luma = dot(model.rgb, vec3(0.299, 0.587, 0.114));
-    vec3 coal = mix(vec3(0.030, 0.027, 0.023), vec3(0.135, 0.106, 0.083),
-            coarse * 0.48 + grain * 0.26 + luma * 0.26);
-    vec3 warped = p * 7.4;
-    warped += vec3(ashNoise(p * 12.5), ashNoise(p * 12.5 + 5.7), ashNoise(p * 12.5 + 18.4)) * 1.45;
-    float network = abs(ashNoise(warped) - 0.52);
-    float rim = 1.0 - smoothstep(0.007, 0.044, network);
-    float ember = 1.0 - smoothstep(0.004, 0.015, network);
-    float heat = 0.40 + ashNoise(p * 4.1 - vec3(0.0, BurnState.z * 1.7, 0.0)) * 0.60;
-    vec3 fireBase = clamp(FireColor.rgb, vec3(0.0), vec3(1.0));
-    vec3 deepFire = pow(fireBase, vec3(1.55)) * 0.58;
-    vec3 midFire = mix(fireBase, vec3(1.0), 0.12) * 0.72;
-    vec3 frontFire = mix(fireBase, vec3(1.0), 0.15);
-    coal += deepFire * rim * heat;
-    coal += midFire * ember * heat;
-    float edge = max(0., gone - BurnState.y);
-    float eroding = smoothstep(0., .09, BurnState.y);
-    float glowingEdge = eroding * exp(-edge*16.);
-    float core = eroding * (1.-smoothstep(.006,.026,edge));
-    vec3 rgb = mix(model.rgb, coal, charred);
-    rgb = mix(rgb, frontFire, max(hotFront*.59,glowingEdge*.79));
-    rgb += mix(fireBase,vec3(1.),.61)*core*(.44+.36*heat);
-    fragColor = vec4(rgb, BurnState.w);
+    // Tear the shell from the downwind shoulder towards the opposite foot.
+    float order = 0.16+0.68*(1.0-height)-dot(q.xz,vec2(0.36,-0.18));
+    float edge = clamp(order+rough,0.014,0.985)-BurnState.y;
+    if (edge < 0.0) discard;
+    gl_FragDepth = depth;
+    float erosion = smoothstep(0.0,0.065,BurnState.y);
+    float lip = exp(-edge*31.0)*erosion;
+
+    // Pale, flaky surface on top of dark carbon and incandescent fissures.
+    float luma = dot(model.rgb,vec3(0.299,0.587,0.114));
+    float bark = ashNoise(grainAxis*vec3(16,6,16)+1.55*patch+0.35*grain);
+    float fissure = abs(bark-0.47+0.105*(grain-0.5));
+    float vein = 1.0-smoothstep(0.004,0.030,fissure);
+    float heat = ashNoise(p*4.5-vec3(0,BurnState.z*2.9,0));
+    float powder = smoothstep(0.48,0.73,0.52*patch+0.28*grain+0.20*flecks+0.09*luma);
+    float cooling = smoothstep(0.03,0.32,ignition);
+    vec3 soot = vec3(0.028,0.026,0.032)+vec3(0.15*luma+0.065*grain);
+    soot += vec3(0.54,0.51,0.48)*powder*cooling*(0.47+0.53*flecks);
+    vec3 fire = FireColor.rgb;
+    float glow = (vein+0.37*exp(-fissure*12.0))*(0.21+heat)*(1.0-0.67*cooling+0.75*erosion);
+    vec3 body = mix(model.rgb,soot,charred);
+    body += fire*(glow*charred+front+lip*1.35);
+    body += mix(fire,vec3(1),0.77)*(pow(front,4.0)*0.63+pow(lip,3.0)*0.98);
+    fragColor = vec4(body,BurnState.w);
 }

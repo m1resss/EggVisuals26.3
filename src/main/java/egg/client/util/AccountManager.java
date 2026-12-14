@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
@@ -33,20 +32,11 @@ public final class AccountManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final Pattern VALID_NAME = Pattern.compile("^[a-zA-Z0-9_]{3,16}$");
 
-    private static final String[] ADJECTIVES = {
-            "Shadow", "Frost", "Night", "Dark", "Ghost", "Nova", "Cryo", "Void",
-            "Storm", "Cyber", "Blaze", "Neon", "Phantom", "Iron", "Silent", "Lunar"
-    };
-    private static final String[] NOUNS = {
-            "Fox", "Wolf", "Blade", "Ray", "Hawk", "Knight", "Spark", "Drift",
-            "Pulse", "Vex", "Crow", "Viper", "Star", "Edge", "Echo", "Lynx"
-    };
-
     private static final AccountManager INSTANCE = new AccountManager();
 
     private final List<String> accounts = new ArrayList<>();
     private final File file;
-    private final Random random = new Random();
+    private final NicknameGenerator nicknames = new NicknameGenerator();
 
     private User originalSession;
     private CompletableFuture<ProfileResult> originalProfileFuture;
@@ -139,6 +129,17 @@ public final class AccountManager {
         return mc.getUser().getName();
     }
 
+    public synchronized net.minecraft.world.item.component.ResolvableProfile skinProfile(String nick) {
+        if (originalSession != null && originalSession.getName().equalsIgnoreCase(nick)
+                && originalProfileFuture != null && !originalProfileFuture.isCompletedExceptionally()) {
+            ProfileResult result = originalProfileFuture.getNow(null);
+            if (result != null && result.profile().properties().containsKey("textures")) {
+                return net.minecraft.world.item.component.ResolvableProfile.createResolved(result.profile());
+            }
+        }
+        return net.minecraft.world.item.component.ResolvableProfile.createUnresolved(nick);
+    }
+
     public synchronized String getOriginalUsername() {
         return originalSession != null ? originalSession.getName() : null;
     }
@@ -148,27 +149,8 @@ public final class AccountManager {
         return mc.getUser() == originalSession;
     }
 
-    public String generateRandomName() {
-        for (int attempt = 0; attempt < 16; attempt++) {
-            String adj = ADJECTIVES[random.nextInt(ADJECTIVES.length)];
-            String noun = NOUNS[random.nextInt(NOUNS.length)];
-            int num = 10 + random.nextInt(90);
-            String candidate = adj + noun + num;
-            if (candidate.length() > 16) {
-                candidate = candidate.substring(0, 16);
-            }
-            boolean exists = false;
-            synchronized (this) {
-                for (String acc : accounts) {
-                    if (acc.equalsIgnoreCase(candidate)) {
-                        exists = true;
-                        break;
-                    }
-                }
-            }
-            if (!exists) return candidate;
-        }
-        return "Player" + (1000 + random.nextInt(9000));
+    public synchronized String generateRandomName() {
+        return nicknames.next(accounts);
     }
 
     public synchronized void load() {

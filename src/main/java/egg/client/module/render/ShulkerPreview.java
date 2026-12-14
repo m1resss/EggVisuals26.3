@@ -18,7 +18,6 @@ import egg.client.render.msdf.pipeline.DrawBatcher;
 import egg.client.ui.theme.Theme;
 import egg.client.util.ColorUtil;
 import org.joml.Matrix3x2f;
-import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +32,6 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -50,17 +48,17 @@ public class ShulkerPreview extends Module {
     private static final int COLS = 9;
     private static final int ROWS = 3;
     private static final int SLOT_COUNT = COLS * ROWS;
-    private static final float PAD = 7.5f;
-    private static final float HEADER_H = 20.0f;
-    private static final float SLOT_STEP = 18.5f;
-    private static final float SLOT_SIZE = 17.0f;
-    private static final float CARD_W = PAD * 2.0f + COLS * SLOT_STEP - (SLOT_STEP - SLOT_SIZE);
-    private static final float CARD_H = PAD + HEADER_H + ROWS * SLOT_STEP - (SLOT_STEP - SLOT_SIZE) + PAD;
-    private static final float CARD_RADIUS = 8.0f;
+    private static final int PAD = 6;
+    private static final int HEADER_H = 25;
+    private static final int SLOT_STEP = 18;
+    private static final int SLOT_SIZE = 16;
+    private static final float CARD_W = PAD*2 + (COLS-1)*SLOT_STEP + SLOT_SIZE;
+    private static final float CARD_H = HEADER_H + (ROWS-1)*SLOT_STEP + SLOT_SIZE + PAD;
+    private static final float CARD_RADIUS = 6f;
 
     private static boolean atlasReady;
 
-    private final BooleanSetting colorAccent = new BooleanSetting("Цвет шалкера", true, "Подсвечивать рамку и акцент цветом шалкера");
+    private final BooleanSetting colorAccent = new BooleanSetting("Цвет шалкера", true, "Цвет иконки, ячеек и индикатора заполнения");
     private final BooleanSetting showEmpty = new BooleanSetting("Пустые шалкеры", true, "Показывать карточку при наведении на пустой шалкер");
     private final BooleanSetting hideVanilla = new BooleanSetting("Скрывать ванильный текст", true, "Заменять стандартный список предметов в подсказке на сетку 9x3");
     private final SliderSetting opacity = new SliderSetting("Непрозрачность", 92.0, 45.0, 100.0, 5.0, "Непрозрачность фона карточки (%)");
@@ -118,199 +116,139 @@ public class ShulkerPreview extends Module {
             container.copyInto(items);
         }
 
-        int filledCount = 0;
+        int[] counts = new int[SLOT_COUNT];
+        int filled = 0, total = 0;
         for (int i = 0; i < SLOT_COUNT; i++) {
-            if (!items.get(i).isEmpty()) filledCount++;
-        }
-
-        float baseScale = Mth.clamp(scale.getValueFloat(), 0.75f, 1.35f);
-        float maxFit = Math.max(0.55f, (screenWidth - 10.0f) / CARD_W);
-        float finalScale = Math.min(baseScale, maxFit);
-        float animScale = finalScale * (0.95f + 0.05f * ease);
-        float totalW = CARD_W * finalScale;
-        float totalH = CARD_H * finalScale;
-
-        float x;
-        float y;
-        if (replaceVanilla) {
-            x = mouseX + 12.0f;
-            if (x + totalW > screenWidth - 6.0f) {
-                x = mouseX - 12.0f - totalW;
-            }
-            y = mouseY - 12.0f;
-            if (y + totalH > screenHeight - 6.0f) {
-                y = screenHeight - 6.0f - totalH;
-            }
-        } else {
-            x = mouseX + 12.0f;
-            if (x + totalW > screenWidth - 6.0f) {
-                x = mouseX - 12.0f - totalW;
-            }
-            y = mouseY - totalH - 16.0f;
-            if (y < 6.0f) {
-                y = Math.min(screenHeight - totalH - 6.0f, mouseY + 24.0f);
+            counts[i] = items.get(i).getCount();
+            if (counts[i] > 0) {
+                filled++;
+                total += counts[i];
             }
         }
-        x = Mth.clamp(x, 4.0f, Math.max(4.0f, screenWidth - totalW - 4.0f));
-        y = Mth.clamp(y, 4.0f, Math.max(4.0f, screenHeight - totalH - 4.0f));
 
-        float alpha = Mth.clamp(opacity.getValueFloat() / 100.0f, 0.4f, 1.0f) * (0.45f + 0.55f * ease);
-        int accent = resolveAccentColor(stack);
-        int bgCol = ColorUtil.rgba(13, 15, 22, Math.round(238 * alpha));
-        int shadowCol = ColorUtil.rgba(0, 0, 0, Math.round(118 * alpha));
-
-        float centerOffsetX = (CARD_W * finalScale - CARD_W * animScale) * 0.5f;
-        float centerOffsetY = (CARD_H * finalScale - CARD_H * animScale) * 0.5f;
-        float drawX = x + centerOffsetX;
-        float drawY = y + centerOffsetY;
-
-        float gridX = PAD;
-        float gridY = PAD + HEADER_H;
-
+        float cardH = filled == 0 ? HEADER_H : CARD_H;
+        Placement place = place(mouseX, mouseY, screenWidth, screenHeight, cardH, scale.getValueFloat(), replaceVanilla);
+        float s = place.scale;
+        float alpha = opacity.getValueFloat() * .01f;
+        int accent = ColorUtil.lerp(resolveAccentColor(stack), 0xFFE6EEFF, .22f);
         context.nextStratum();
         var matrices = context.pose();
         matrices.pushMatrix();
-        matrices.translate(drawX, drawY);
-        matrices.scale(animScale, animScale);
         try {
-            Matrix3x2f pose = new Matrix3x2f(matrices);
-            List<NineSlice> slices = new ArrayList<>(32);
-            slices.add(new NineSlice(-2.5f, 1.5f, CARD_W + 5.0f, CARD_H + 5.5f, 10.5f, shadowCol));
-            slices.add(new NineSlice(0.0f, 0.0f, CARD_W, CARD_H, CARD_RADIUS, bgCol));
-
-            for (int row = 0; row < ROWS; row++) {
-                for (int col = 0; col < COLS; col++) {
-                    int idx = row * COLS + col;
-                    boolean occupied = !items.get(idx).isEmpty();
-                    int slotBg = occupied
-                            ? ColorUtil.rgba(30, 34, 48, Math.round(205 * alpha))
-                            : ColorUtil.rgba(19, 22, 31, Math.round(145 * alpha));
-                    float sx = gridX + col * SLOT_STEP;
-                    float sy = gridY + row * SLOT_STEP;
-                    slices.add(new NineSlice(sx, sy, SLOT_SIZE, SLOT_SIZE, 3.4f, slotBg));
-                }
+            // Keep the item grid stationary while the surface and capacity meter appear.
+            matrices.translate(place.x, place.y);
+            matrices.scale(s, s);
+            List<NineSlice> layers = new ArrayList<>(40);
+            for (int i = 3; i > 0; i--) {
+                layers.add(new NineSlice(-i, 1.5f-i, CARD_W+i*2, cardH+i*2, CARD_RADIUS+i,
+                        ColorUtil.withAlphaFloat(0xFF01040B, (.094f-.023f*i)*ease*alpha)));
             }
+            layers.add(new NineSlice(0,0,CARD_W,cardH,CARD_RADIUS,
+                    ColorUtil.withAlphaFloat(0xFF363B46,alpha*(.82f+.18f*ease))));
 
+
+            for (int i = 0; i < SLOT_COUNT && filled > 0; i++) {
+                float x = slotX(i), y = slotY(i);
+                int surface = counts[i] > 0 ? ColorUtil.lerp(0xFF555C68,accent,.045f) : 0xFF262C36;
+                layers.add(new NineSlice(x,y,SLOT_SIZE,SLOT_SIZE,2.4f,
+                        ColorUtil.withAlphaFloat(surface,alpha*(counts[i] > 0 ? .82f : .55f))));
+            }
             GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
             ScreenRectangle bounds = new ScreenRectangle(
-                    Math.max(0, (int) Math.floor(drawX - 4.0f * animScale)),
-                    Math.max(0, (int) Math.floor(drawY - 3.0f * animScale)),
-                    Math.max(1, (int) Math.ceil(CARD_W * animScale + 8.0f * animScale)),
-                    Math.max(1, (int) Math.ceil(CARD_H * animScale + 8.0f * animScale))
-            );
+                    (int)Math.floor(place.x-4*s), (int)Math.floor(place.y-3*s),
+                    (int)Math.ceil((CARD_W+8)*s)+1, (int)Math.ceil((cardH+9)*s)+1);
             context.guiRenderState.addGuiElement(new ShulkerCardRenderState(
-                    RenderPipelines.GUI_TEXTURED,
-                    TextureSetup.singleTexture(texView, sampler),
-                    pose,
-                    bounds,
-                    slices
-            ));
-
-            matrices.pushMatrix();
-            matrices.translate(PAD, PAD - 0.5f);
-            matrices.scale(0.68f, 0.68f);
-            context.item(stack, 0, 0);
-            matrices.popMatrix();
-
-            for (int row = 0; row < ROWS; row++) {
-                for (int col = 0; col < COLS; col++) {
-                    ItemStack item = items.get(row * COLS + col);
-                    if (item.isEmpty()) continue;
-                    int ix = Math.round(gridX + col * SLOT_STEP + 0.5f);
-                    int iy = Math.round(gridY + row * SLOT_STEP + 0.5f);
-                    context.item(item, ix, iy);
-                    context.itemDecorations(mc.font, item, ix, iy);
-                }
+                    RenderPipelines.GUI_TEXTURED, TextureSetup.singleTexture(texView,sampler),
+                    new Matrix3x2f(matrices),bounds,layers));
+            context.item(stack, PAD, 4);
+            for (int i = 0; i < SLOT_COUNT; i++) {
+                if (counts[i] == 0) continue;
+                ItemStack item = items.get(i);
+                int x = slotX(i), y = slotY(i);
+                context.item(item,x,y);
+                // Keep vanilla durability and cooldown overlays, draw counts in MSDF below.
+                context.itemDecorations(mc.font,item,x,y,"");
             }
         } finally {
             matrices.popMatrix();
         }
 
-        final String rawName = stack.getHoverName().getString();
-        final int finalFilled = filledCount;
-        final float finalAlpha = alpha;
-        final float overlayX = drawX;
-        final float overlayY = drawY;
-        final float overlayScale = animScale;
-        final boolean[] occupiedFlags = new boolean[SLOT_COUNT];
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            occupiedFlags[i] = !items.get(i).isEmpty();
+        String name = stack.getHoverName().getString();
+        int used = filled;
+        String summary = itemSummary(total);
+        GuiOverlays.defer(() -> drawLabels(place,cardH,name,summary,counts,used,accent,alpha,ease));
+    }
+
+    private static int slotX(int index) { return PAD + index % COLS * SLOT_STEP; }
+    private static int slotY(int index) { return HEADER_H + index / COLS * SLOT_STEP; }
+
+    private record Placement(float x, float y, float scale) {}
+
+    private static Placement place(int mx,int my,int sw,int sh,float height,float requested,boolean replace) {
+        float margin = 8f;
+        float s = Math.min(requested,Math.min((sw-2*margin)/CARD_W,(sh-2*margin)/height));
+        float across = (Math.max(mx,sw-mx)-margin-13)/CARD_W;
+        float vertical = (Math.max(my,sh-my)-margin-15)/height;
+        s = Math.min(s,Math.max(across,vertical));
+        float w = CARD_W*s, h = height*s;
+        boolean right = mx+13+w <= sw-margin+.001f;
+        boolean left = mx-13-w >= margin-.001f;
+        boolean above = my-15-h >= margin-.001f;
+        boolean below = my+15+h <= sh-margin+.001f;
+        // The standard tooltip prefers the right of the pointer, then flips to its left.
+        boolean preferLeft = !replace && mx < sw*.65f;
+        float x = left && (preferLeft || !right) ? mx-13-w : mx+13;
+        float y = my-15;
+        if (!replace || (!right && !left)) {
+            x = !left && !right ? mx-w*.5f : x;
+            if (above) y = my-15-h;
+            else if (below) y = my+15;
+            else if (!right && !left) y = my < sh*.5f ? sh-margin-h : margin;
         }
+        x = Math.clamp(Math.round(x),margin,Math.max(margin,sw-margin-w));
+        y = Math.clamp(Math.round(y),margin,Math.max(margin,sh-margin-h));
+        return new Placement(x,y,s);
+    }
 
-        GuiOverlays.defer(() -> {
-            Matrix3x2f hudMat = new Matrix3x2f().translate(overlayX, overlayY).scale(overlayScale, overlayScale);
+    private static String itemSummary(int total) {
+        if (total == 0) return "Пусто";
+        int units = total % 10, lastTwo = total % 100;
+        String word = lastTwo >= 11 && lastTwo <= 14 ? "предметов"
+                : units == 1 ? "предмет" : units >= 2 && units <= 4 ? "предмета" : "предметов";
+        return total + " " + word;
+    }
 
-            int topTint = ColorUtil.withAlpha(accent, Math.round(40 * finalAlpha));
-            Draw2DProcessor.INSTANCE.a(hudMat, 0.5f, 0.5f, CARD_W - 1.0f, HEADER_H + 5.0f,
-                    new Vector4f(CARD_RADIUS, CARD_RADIUS, 0.0f, 0.0f), topTint, topTint, 0, 0);
-
-            int rimColor = ColorUtil.interpolate(
-                    ColorUtil.rgba(255, 255, 255, Math.round(48 * finalAlpha)),
-                    ColorUtil.withAlpha(accent, Math.round(165 * finalAlpha)),
-                    0.62f
-            );
-            Draw2DProcessor.INSTANCE.drawOutline(hudMat, 0.0f, 0.0f, CARD_W, CARD_H, CARD_RADIUS, 0.8f, rimColor);
-
-            float dividerY = PAD + HEADER_H - 4.0f;
-            int dividerCol = ColorUtil.interpolate(
-                    ColorUtil.rgba(255, 255, 255, Math.round(24 * finalAlpha)),
-                    ColorUtil.withAlpha(accent, Math.round(72 * finalAlpha)),
-                    0.45f
-            );
-            Draw2DProcessor.INSTANCE.drawRect(hudMat, PAD, dividerY, CARD_W - PAD * 2.0f, 0.6f, 0.3f, dividerCol);
-
-            String countLabel = finalFilled == 0 ? "Пусто" : finalFilled + "/27";
-            float badgeFont = 6.3f;
-            float badgeTextW = Fonts.b.a(countLabel, badgeFont);
-            float badgeW = badgeTextW + 9.0f;
-            float badgeH = 10.5f;
-            float badgeX = CARD_W - PAD - badgeW;
-            float badgeY = PAD + (11.5f - badgeH) * 0.5f;
-
-            int badgeBg = finalFilled == 0
-                    ? ColorUtil.rgba(255, 255, 255, Math.round(16 * finalAlpha))
-                    : ColorUtil.withAlpha(accent, Math.round(52 * finalAlpha));
-            int badgeBorder = finalFilled == 0
-                    ? ColorUtil.rgba(255, 255, 255, Math.round(28 * finalAlpha))
-                    : ColorUtil.withAlpha(accent, Math.round(135 * finalAlpha));
-            int badgeTextCol = finalFilled == 0
-                    ? ColorUtil.rgba(154, 162, 180, Math.round(230 * finalAlpha))
-                    : ColorUtil.withAlpha(ColorUtil.interpolate(0xFFFFFFFF, accent, 0.25f), Math.round(248 * finalAlpha));
-
-            Draw2DProcessor.INSTANCE.drawRect(hudMat, badgeX, badgeY, badgeW, badgeH, 3.5f, badgeBg);
-            Draw2DProcessor.INSTANCE.drawOutline(hudMat, badgeX, badgeY, badgeW, badgeH, 3.5f, 0.6f, badgeBorder);
-            Fonts.b.a(hudMat, countLabel, badgeX + 4.5f, Fonts.b.a(badgeFont, badgeY + badgeH * 0.5f), badgeFont, badgeTextCol);
-
-            float titleFont = 7.8f;
-            float titleX = PAD + 14.5f;
-            float maxTitleW = Math.max(24.0f, badgeX - titleX - 6.0f);
-            String title = trimMsdf(rawName, titleFont, maxTitleW);
-            int titleCol = ColorUtil.rgba(244, 247, 252, Math.round(252 * finalAlpha));
-            Fonts.b.a(hudMat, title, titleX, Fonts.b.a(titleFont, PAD + 5.6f), titleFont, titleCol);
-
-            for (int row = 0; row < ROWS; row++) {
-                for (int col = 0; col < COLS; col++) {
-                    int idx = row * COLS + col;
-                    boolean occupied = occupiedFlags[idx];
-                    float sx = gridX + col * SLOT_STEP;
-                    float sy = gridY + row * SLOT_STEP;
-                    int slotBorder = occupied
-                            ? ColorUtil.withAlpha(accent, Math.round(82 * finalAlpha))
-                            : ColorUtil.rgba(255, 255, 255, Math.round(18 * finalAlpha));
-                    Draw2DProcessor.INSTANCE.drawOutline(hudMat, sx, sy, SLOT_SIZE, SLOT_SIZE, 3.4f, 0.6f, slotBorder);
-                    if (!occupied) {
-                        float dotS = 1.8f;
-                        Draw2DProcessor.INSTANCE.drawRect(hudMat,
-                                sx + (SLOT_SIZE - dotS) * 0.5f,
-                                sy + (SLOT_SIZE - dotS) * 0.5f,
-                                dotS, dotS, dotS * 0.5f,
-                                ColorUtil.rgba(255, 255, 255, Math.round(24 * finalAlpha)));
-                    }
-                }
-            }
-
-            DrawBatcher.flushPending();
-        });
+    private static void drawLabels(Placement place,float height,String name,String summary,int[] counts,
+                                   int filled,int accent,float alpha,float ease) {
+        Matrix3x2f mat = new Matrix3x2f().translate(place.x,place.y).scale(place.scale);
+        var draw = Draw2DProcessor.INSTANCE;
+        draw.drawOutline(mat,0,0,CARD_W,height,CARD_RADIUS,.55f,ColorUtil.withAlphaFloat(0x36DEE7FF,alpha));
+        float meterW = 29f, meterX = CARD_W-PAD-meterW;
+        float titleX = PAD+19, maxTitle = meterX-titleX-4;
+        float titleSize = Math.clamp(9f*maxTitle/Math.max(1f,Fonts.b.a(name,9f)),7.1f,9f);
+        String title = trimMsdf(name,titleSize,maxTitle);
+        Fonts.b.a(mat,title,titleX,Fonts.b.a(titleSize,8.4f),titleSize,0xFFF9FBFF);
+        Fonts.d.a(mat,summary,titleX,Fonts.d.a(7.5f,17.4f),7.5f,0xFFD1D7E2);
+        String used = Integer.toString(filled), capacity = " / 27";
+        float split = CARD_W-PAD-Fonts.d.a(capacity,7.6f);
+        Fonts.b.a(mat,used,split-Fonts.b.a(used,8.3f),Fonts.b.a(8.3f,9f),8.3f,0xFFFFFFFF);
+        Fonts.d.a(mat,capacity,split,Fonts.d.a(7.6f,9f),7.6f,0xFFD1D7E2);
+        draw.drawRect(mat,meterX,16,meterW,1.6f,.8f,0xFF525966);
+        if (filled > 0) {
+            float fill = meterW*filled/SLOT_COUNT*(.5f+.5f*ease);
+            draw.drawRect(mat,meterX,16,fill,1.6f,Math.min(.8f,fill/2),accent);
+        }
+        for (int i=0;i<SLOT_COUNT;i++) {
+            if (counts[i] <= 1) continue;
+            String value = Integer.toString(counts[i]);
+            float font = 7.6f;
+            float width = Fonts.b.a(value,font);
+            float x = slotX(i)+SLOT_SIZE-width-.7f;
+            float y = slotY(i)+SLOT_SIZE-3.1f;
+            draw.drawRect(mat,x-1.1f,y-3.5f,width+2.2f,7f,1.8f,0xD51C212B);
+            Fonts.b.a(mat,value,x,Fonts.b.a(font,y),font,0xFFFFFFFF);
+        }
+        DrawBatcher.flushPending();
     }
 
     private static String trimMsdf(String text, float size, float maxWidth) {
@@ -318,7 +256,7 @@ public class ShulkerPreview extends Module {
         if (Fonts.b.a(text, size) <= maxWidth) return text;
         StringBuilder sb = new StringBuilder(text);
         while (sb.length() > 2 && Fonts.b.a(sb + "...", size) > maxWidth) {
-            sb.setLength(sb.length() - 1);
+            sb.setLength(sb.offsetByCodePoints(sb.length(), -1));
         }
         return sb + "...";
     }
@@ -357,7 +295,7 @@ public class ShulkerPreview extends Module {
                 float dy = Math.max(0.0f, y - (halfExtent - outerR));
                 float dist = (float) Math.hypot(dx, dy) - outerR;
 
-                float fillAlpha = Mth.clamp(0.5f - dist / 1.4f, 0.0f, 1.0f);
+                float fillAlpha = Math.clamp(0.5f - dist / 1.4f, 0.0f, 1.0f);
                 int fillArgb = (Math.round(fillAlpha * 255.0f) << 24) | 0x00FFFFFF;
                 image.setPixel(px, py, fillArgb);
             }

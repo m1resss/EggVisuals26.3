@@ -1,6 +1,4 @@
 package egg.client.module.render;
-import egg.client.render.hud.WidgetLayout;
-import egg.client.render.hud.TargetLayout.Spec;
 
 import egg.client.util.InputAccess;
 
@@ -52,31 +50,7 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
-public class Interface extends Module implements WidgetLayout.Editable {
-    private final WidgetLayout layout = new WidgetLayout(this,196,28,0,
-            new Spec("Логотип",7,7,14,14),
-            new Spec("Название",26,8,56,12),
-            new Spec("FPS",87,8,39,12),
-            new Spec("Пинг",130,8,30,12),
-            new Spec("Часы",163,8,27,12));
-    @Override public WidgetLayout parts(){return layout;}
-    @Override public void previewParts(GuiGraphicsExtractor context,float x,float y,float zoom){
-        layout.preview(x,y,zoom,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-        drawMark();
-    }
-    private void drawMark(){
-        var logo=layout.cell(0,0);
-        if(logo.visible() && showLogo.isEnabled())Draw2DProcessor.INSTANCE.a(new Matrix3x2f(),DynamicGuiTextures.getEggMark(),
-                logo.x(),logo.y(),logo.w(),logo.h(),0,ColorUtil.withAlphaFloat(Theme.getAccent(),layout.alpha));
-        var now=java.time.LocalTime.now();
-        int bright=ColorUtil.withAlphaFloat(0xFFF6F8FF,layout.alpha);
-        int dim=ColorUtil.withAlphaFloat(0xFFB7C3D7,layout.alpha);
-        layout.cell(1,0).text("none".equalsIgnoreCase(brand.get())?"Egg Visuals":brand.get(),10.5f,bright,false);
-        if(showFps.isEnabled()) layout.cell(2,0).text(Math.round(animatedFps)+" fps",10,bright,true);
-        if(pingSetting().isEnabled()) layout.cell(3,0).text(Math.max(0,Math.round(animatedPing))+"ms",9.5f,dim,true);
-        if(showTime.isEnabled()) layout.cell(4,0).text(String.format(java.util.Locale.ROOT,"%02d:%02d",now.getHour(),now.getMinute()),9.5f,dim,true);
-    }
-
+public class Interface extends Module {
     private static Interface instance;
 
     public static Interface getInstance() {
@@ -222,8 +196,8 @@ public class Interface extends Module implements WidgetLayout.Editable {
 
     private float lastX = 0.0f;
     private float lastY = 0.0f;
-    private float lastW = 100.0f;
-    private float lastH = 28.0f;
+    private float lastW;
+    private float lastH;
 
     public float getLastX() { return lastX; }
     public float getLastY() { return lastY; }
@@ -234,20 +208,20 @@ public class Interface extends Module implements WidgetLayout.Editable {
         super("Interface", "Отображает панели с информацией о частоте кадров, пинге и координатах", Category.ESP);
         instance = this;
 
-        contextMenu.addMode("Ватермарка", watermarkStyle::get, () -> { layout.custom.set(false); watermarkStyle.cycle(); });
+        contextMenu.addMode("Ватермарка", watermarkStyle::get, () -> { watermarkStyle.cycle(); });
         contextMenu.addToggle("Айленд", () -> showDynamicIsland.isEnabled(), () -> showDynamicIsland.toggle());
-        contextMenu.addToggle("Иконка", () -> showLogo.isEnabled(), () -> { layout.custom.set(false); showLogo.toggle(); });
-        contextMenu.addToggle("Логин", () -> showNick.isEnabled(), () -> { layout.custom.set(false); showNick.toggle(); });
-        contextMenu.addToggle("Сервер", () -> showServer.isEnabled(), () -> { layout.custom.set(false); showServer.toggle(); });
-        contextMenu.addToggle("FPS", () -> showFps.isEnabled(), () -> { layout.custom.set(false); showFps.toggle(); });
-        contextMenu.addToggle("TPS", () -> showTps.isEnabled(), () -> { layout.custom.set(false); showTps.toggle(); });
-        contextMenu.addToggle("Ping", () -> pingSetting().isEnabled(), () -> { layout.custom.set(false); pingSetting().toggle(); });
-        contextMenu.addToggle("Время", () -> showTime.isEnabled(), () -> { layout.custom.set(false); showTime.toggle(); });
-        contextMenu.addToggle("Координаты", () -> showCoords.isEnabled(), () -> { layout.custom.set(false); showCoords.toggle(); });
-        contextMenu.addToggle("Скорость", () -> showSpeed.isEnabled(), () -> { layout.custom.set(false); showSpeed.toggle(); });
+        contextMenu.addToggle("Иконка", () -> showLogo.isEnabled(), () -> { showLogo.toggle(); });
+        contextMenu.addToggle("Логин", () -> showNick.isEnabled(), () -> { showNick.toggle(); });
+        contextMenu.addToggle("Сервер", () -> showServer.isEnabled(), () -> { showServer.toggle(); });
+        contextMenu.addToggle("FPS", () -> showFps.isEnabled(), () -> { showFps.toggle(); });
+        contextMenu.addToggle("TPS", () -> showTps.isEnabled(), () -> { showTps.toggle(); });
+        contextMenu.addToggle("Ping", () -> pingSetting().isEnabled(), () -> { pingSetting().toggle(); });
+        contextMenu.addToggle("Время", () -> showTime.isEnabled(), () -> { showTime.toggle(); });
+        contextMenu.addToggle("Координаты", () -> showCoords.isEnabled(), () -> { showCoords.toggle(); });
+        contextMenu.addToggle("Скорость", () -> showSpeed.isEnabled(), () -> { showSpeed.toggle(); });
         contextMenu.addToggle("В инвентаре", () -> hideInContainers.isEnabled(), () -> hideInContainers.toggle());
-        contextMenu.addToggle("Боковой режим", () -> sideMode.isEnabled(), () -> { layout.custom.set(false); sideMode.toggle(); });
-        contextMenu.addToggle("Градиент HUD", () -> hudThemeGradient.isEnabled(), () -> { layout.custom.set(false); hudThemeGradient.toggle(); });
+        contextMenu.addToggle("Боковой режим", () -> sideMode.isEnabled(), () -> { sideMode.toggle(); });
+        contextMenu.addToggle("Градиент HUD", () -> hudThemeGradient.isEnabled(), () -> { hudThemeGradient.toggle(); });
 
         hudGradientStrength.setVisible(() -> hudThemeGradient.isEnabled());
         hudGradientColor.setVisible(() -> hudThemeGradient.isEnabled());
@@ -255,9 +229,7 @@ public class Interface extends Module implements WidgetLayout.Editable {
         compactX.setVisible(() -> false);
         compactY.setVisible(() -> false);
         compactPing.setVisible(this::isCompact);
-        for (BooleanSetting classic : List.of(showNick, showServer, showTps, showPing, showTime, showCoords, showSpeed, sideMode)) {
-            classic.setVisible(() -> !isCompact());
-        }
+        showPing.setVisible(() -> !isCompact());
         brand.setVisible(() -> !isCompact());
         titleColor1.setVisible(() -> !isCompact() && !brandThemeGradient.isEnabled() && !"none".equalsIgnoreCase(brand.get()));
         titleColor2.setVisible(() -> !isCompact() && !brandThemeGradient.isEnabled() && !"none".equalsIgnoreCase(brand.get()));
@@ -341,7 +313,7 @@ public class Interface extends Module implements WidgetLayout.Editable {
         boolean curIslandActive = false;
         float curIslandBottom = currentIslandY;
         if (showDynamicIsland.isEnabled()) {
-            boolean inChat = ((mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen || mc.gui.screen() instanceof egg.client.ui.HudEditorScreen));
+            boolean inChat = ((mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen));
             boolean autoExpanded = islandAutoExpand.isEnabled() && (System.currentTimeMillis() < trackChangeExpandUntil);
             if ((!inChat && !autoExpanded) || !hasActiveMedia || !isMediaPlaying) {
                 islandExpanded = false;
@@ -410,16 +382,9 @@ public class Interface extends Module implements WidgetLayout.Editable {
             this.animatedSpeedBps += (bps - this.animatedSpeedBps) * 0.2f;
         }
 
-        if(layout.custom.get()){
-            layout.place((isCompact()?compactX:posX).getValueFloat(),(isCompact()?compactY:posY).getValueFloat(),hudScale.getValueFloat()*getCombatScaleFactor("watermark"),
-                    1,false,getCombatAlphaFactor("watermark")*getContainerAlphaFactor(),Interface.getInstance().getWatermarkBgColor(),opacity.get());
-            lastX=layout.x; lastY=layout.y; lastW=layout.w; lastH=layout.h;
-            drawMark();
-            DrawBatcher.flushPending();
-            return;
-        }
+        lastW = lastH = 0f;
         if (isCompact()) {
-            renderCompact(screenW, screenH);
+            renderCompact(mc, screenW, screenH);
             return;
         }
         boolean hasLogo = showLogo.isEnabled();
@@ -445,6 +410,10 @@ public class Interface extends Module implements WidgetLayout.Editable {
         float pillHeight = 28.0f;
         float totalW = calculateWatermarkWidth(hasLogo, hasBrand, brandStr, items);
 
+        scale = Math.min(scale, (screenW - 12f) / totalW);
+        if (scale <= 0f) return;
+        float availableX = Math.max(0f, screenW - totalW * scale);
+        float availableY = Math.max(0f, screenH - pillHeight * scale);
         float baseX;
         if (sideMode.isEnabled()) {
             baseX = 8.0f;
@@ -452,21 +421,21 @@ public class Interface extends Module implements WidgetLayout.Editable {
             float pX = posX.getValueFloat();
 
             if (Math.abs(pX - 0.5f) < 0.02f) {
-                baseX = (float) Math.round((screenW - totalW) / 2.0f);
+                baseX = (float) Math.round(availableX / 2.0f);
             } else {
-                baseX = Math.clamp(pX * (screenW - totalW), 4.0f, screenW - totalW - 4.0f);
+                baseX = Math.clamp(pX * availableX, 4.0f, Math.max(4f, availableX - 4f));
             }
         }
 
-        if (dragging && Math.abs(baseX - (screenW - totalW) / 2.0f) < 14.0f) {
-            baseX = (float) Math.round((screenW - totalW) / 2.0f);
+        if (dragging && Math.abs(baseX - availableX / 2.0f) < 14.0f) {
+            baseX = (float) Math.round(availableX / 2.0f);
         }
 
         float islandX = this.lastIslandX;
         float islandW = this.lastIslandW;
         boolean horizontalOverlap = (baseX < islandX + islandW + 6.0f) && (baseX + totalW * scale > islandX - 6.0f);
 
-        float userTargetY = Math.clamp(posY.getValueFloat() * (screenH - pillHeight), 4.0f, screenH - pillHeight - 4.0f);
+        float userTargetY = Math.clamp(posY.getValueFloat() * availableY, 4.0f, Math.max(4f, availableY - 4f));
         float targetBaseY = (this.islandActive && horizontalOverlap && userTargetY < this.islandBottom) ? this.islandBottom : userTargetY;
 
         if (this.dragging) {
@@ -476,7 +445,7 @@ public class Interface extends Module implements WidgetLayout.Editable {
         } else {
             this.animatedWatermarkY = targetBaseY;
         }
-        float baseY = this.animatedWatermarkY;
+        float baseY = Math.clamp(this.animatedWatermarkY, 4f, Math.max(4f, availableY - 4f));
 
         boolean customScale = Math.abs(scale - 1.0f) > 0.001f;
 
@@ -580,23 +549,21 @@ public class Interface extends Module implements WidgetLayout.Editable {
                 float capY = baseY + 15.0f;
 
                 if (item.rolling != null) {
-                    item.rolling.render(mat, cursor, valY, valFontSize, valColor, alphaFactor);
+                    item.rolling.render(mat, cursor, valY, valFontSize, valColor, 1f);
                 } else {
                     Fonts.d.a(mat, item.valText, cursor, valY, valFontSize, valColor);
                 }
                 Fonts.d.a(mat, item.subText, cursor, capY, capFontSize, capColor);
 
-                float colW = Math.max(Fonts.d.a(item.valText, valFontSize), Fonts.b.a(item.subText, capFontSize));
-                cursor += colW + 8.5f;
+
             } else {
 
                 float textH = Fonts.d.a(valFontSize);
                 float valY = centerY - textH / 2.0f;
                 Fonts.d.a(mat, item.valText, cursor, valY, valFontSize, valColor);
 
-                float colW = Fonts.d.a(item.valText, valFontSize);
-                cursor += colW + 8.5f;
             }
+            cursor += columnWidth(item) + 8.5f;
 
             if (i < items.size() - 1) {
                 drawDivider(mat, cursor - 4.5f, baseY, pillHeight, alphaFactor);
@@ -633,20 +600,27 @@ public class Interface extends Module implements WidgetLayout.Editable {
         Draw2DProcessor.INSTANCE.drawGlow(mat, sx, sy, sw, sh, sr, innerShade, 5.5f * scale);
     }
 
-    private void renderCompact(int screenW, int screenH) {
+    private void renderCompact(Minecraft mc, int screenW, int screenH) {
         float alpha = getCombatAlphaFactor("watermark") * getContainerAlphaFactor();
         if (alpha <= 0.01f) return;
         String title = "Egg Visuals";
-        String fps = Math.round(animatedFps) + " fps";
-        String ping = Math.max(0, Math.round(animatedPing)) + "ms";
         float font = 10.5f;
         float iconSpace = showLogo.isEnabled() ? 17f : 0f;
         float titleW = Fonts.e.a(title, font);
-        float fpsW = showFps.isEnabled() ? Math.max(Fonts.d.a("888 fps", font), Fonts.d.a(fps, font)) : 0f;
-        float pingW = compactPing.isEnabled() ? Math.max(Fonts.d.a("88ms", font), Fonts.d.a(ping, font)) : 0f;
-        float w = 19f + iconSpace + titleW + fpsW + pingW;
-        if (fpsW > 0) w += 12f;
-        if (pingW > 0) w += 12f;
+        float w = 19f + iconSpace + titleW;
+        List<WatermarkItem> items = collectItems(mc);
+        for (WatermarkItem item : items) {
+            item.compactText = switch (item.subText) {
+                case "FPS" -> item.valText + " fps";
+                case "TPS" -> item.valText + " tps";
+                case "PING" -> item.valText + "ms";
+                case "BPS" -> item.valText + " bps";
+                case "XYZ" -> "XYZ " + item.valText;
+                case null, default -> item.valText;
+            };
+            item.compactWidth = Fonts.d.a(item.compactText, font) + 12f;
+            w += item.compactWidth;
+        }
         float h = 23f;
         float scale = Math.min(hudScale.getValueFloat() * getCombatScaleFactor("watermark"), (screenW - 12f) / w);
         if (scale <= 0) return;
@@ -654,10 +628,10 @@ public class Interface extends Module implements WidgetLayout.Editable {
         lastH = h * scale;
         float availableX = Math.max(0, screenW - lastW);
         float availableY = Math.max(0, screenH - lastH);
-        float x = Math.clamp(compactX.getValueFloat() * availableX, 6f, Math.max(6f, availableX - 8f));
+        float x = sideMode.isEnabled() ? 8f : Math.clamp(compactX.getValueFloat() * availableX, 6f, Math.max(6f, availableX - 8f));
         float y = Math.clamp(compactY.getValueFloat() * availableY, 6f, Math.max(6f, availableY - 6f));
         if (!dragging && islandActive && x < lastIslandX + lastIslandW + 6f && x + lastW > lastIslandX - 6f) {
-            y = Math.max(y, islandBottom);
+            y = Math.min(Math.max(6f, availableY - 6f), Math.max(y, islandBottom));
         }
         lastX = x;
         lastY = y;
@@ -669,6 +643,10 @@ public class Interface extends Module implements WidgetLayout.Editable {
         int bg = getWatermarkBgColor();
         draw.drawRect(mat, 0, 0, w, h, radius, ColorUtil.withAlpha(bg, Math.round(opacity.getValueFloat() * alpha)));
         draw.drawOutline(mat, 0, 0, w, h, radius, 0.55f, ColorUtil.withAlphaFloat(0x10FFFFFF, alpha));
+        if (hudThemeGradient.isEnabled()) {
+            int tint = computeHudGradientColor(hudGradientStrength.getValueFloat(), alpha);
+            draw.drawGradient(mat, 0, 0, w, h, radius, tint, 0, 0, tint);
+        }
         float cursor = 9.5f;
         if (showLogo.isEnabled()) {
             int accent = ColorUtil.lerp(Theme.getAccent(), 0xFFFFFFFF, 0.16f);
@@ -677,18 +655,17 @@ public class Interface extends Module implements WidgetLayout.Editable {
         }
         Fonts.e.a(mat, title, cursor, (h - Fonts.e.a(font)) / 2f, font, ColorUtil.withAlphaFloat(0xFFF4F7FA, alpha));
         cursor += titleW;
-        if (fpsW > 0) {
-            compactMetric(mat, cursor, h, fps, fpsW, font, alpha);
-            cursor += fpsW + 12f;
+        for (WatermarkItem item : items) {
+            compactMetric(mat, cursor, h, item.compactText, font, alpha);
+            cursor += item.compactWidth;
         }
-        if (pingW > 0) compactMetric(mat, cursor, h, ping, pingW, font, alpha);
         DrawBatcher.flushPending();
     }
 
-    private static void compactMetric(Matrix3x2f mat, float x, float height, String value, float width, float font, float alpha) {
+    private static void compactMetric(Matrix3x2f mat, float x, float height, String value, float font, float alpha) {
         float y = (height - Fonts.d.a(font)) / 2f;
         Fonts.d.a(mat, "/", x + (12f - Fonts.d.a("/", font)) / 2f, y, font, ColorUtil.withAlphaFloat(0x82A6B4BF, alpha));
-        Fonts.d.a(mat, value, x + 12f + (width - Fonts.d.a(value, font)) / 2f, y, font, ColorUtil.withAlphaFloat(0xFFE0E7ED, alpha));
+        Fonts.d.a(mat, value, x + 12f, y, font, ColorUtil.withAlphaFloat(0xFFE0E7ED, alpha));
     }
 
     private float calculateWatermarkWidth(boolean hasLogo, boolean hasBrand, String brandStr, List<WatermarkItem> items) {
@@ -707,21 +684,20 @@ public class Interface extends Module implements WidgetLayout.Editable {
         if (hasBrand && brandStr != null && !brandStr.isEmpty()) {
             curW += Fonts.e.a(brandStr, 13.0f) + 8.0f;
         }
-        float valFontSize = 10.8f;
-        float capFontSize = 7.2f;
-        for (int i = 0; i < items.size(); i++) {
-            WatermarkItem item = items.get(i);
+        for (WatermarkItem item : items) {
             if (item.iconGlyph != null) {
                 curW += Fonts.hud.a(item.iconGlyph, 10.5f) + 5.5f;
             } else if (item.texture != null) {
                 curW += 12.0f + 5.5f;
             }
-            float colW = (item.subText != null && !item.subText.isEmpty())
-                    ? Math.max(Fonts.d.a(item.valText, valFontSize), Fonts.b.a(item.subText, capFontSize))
-                    : Fonts.d.a(item.valText, valFontSize);
-            curW += colW + 8.5f;
+            curW += columnWidth(item) + 8.5f;
         }
-        return Math.max(curW, 60.0f);
+        return curW;
+    }
+
+    private static float columnWidth(WatermarkItem item) {
+        float value = item.rolling == null ? Fonts.d.a(item.valText, 10.8f) : item.rolling.visibleWidth(10.8f);
+        return item.subText == null ? value : Math.max(value, Fonts.d.a(item.subText, 7.2f));
     }
 
     private void drawDivider(Matrix3x2f mat, float cx, float baseY, float pillH, float alphaFactor) {
@@ -1497,8 +1473,8 @@ public class Interface extends Module implements WidgetLayout.Editable {
             list.add(new WatermarkItem(String.valueOf(tpsInt), "TPS", null, "\uf57d", tpsRolling));
         }
 
-        if (showPing.isEnabled()) {
-            int ping = Math.round(animatedPing);
+        if (pingSetting().isEnabled()) {
+            int ping = Math.max(0, Math.round(animatedPing));
             pingRolling.update(ping);
             list.add(new WatermarkItem(String.valueOf(ping), "PING", null, "\uf1eb", pingRolling));
         }
@@ -1534,7 +1510,7 @@ public class Interface extends Module implements WidgetLayout.Editable {
         if (dragging) {
             onChatMouseDragged(mouseX, mouseY, 0);
             HudSnapHelper.renderDragOverlay(bounds, currentSnap, screenW, screenH, scalePercent);
-        } else {
+        } else if (lastW > 0) {
             HudSnapHelper.renderHoverOverlay(bounds, screenW, screenH, mouseX, mouseY, scalePercent);
         }
 
@@ -1712,7 +1688,7 @@ public class Interface extends Module implements WidgetLayout.Editable {
             }
         }
 
-        if (mouseX >= lastX - 4.0f && mouseX <= lastX + lastW + 4.0f
+        if (lastW > 0 && mouseX >= lastX - 4.0f && mouseX <= lastX + lastW + 4.0f
                 && mouseY >= lastY - 4.0f && mouseY <= lastY + lastH + 4.0f) {
             double cur = hudScale.getValue();
             double next = Math.clamp(cur + (amount > 0 ? 0.05 : -0.05), 0.5, 1.5);
@@ -1817,7 +1793,7 @@ public class Interface extends Module implements WidgetLayout.Editable {
             }
         }
 
-        boolean inside = mouseX >= lastX - 2.0f && mouseX <= lastX + lastW + 2.0f && mouseY >= lastY - 2.0f && mouseY <= lastY + lastH + 2.0f;
+        boolean inside = lastW > 0 && mouseX >= lastX - 2.0f && mouseX <= lastX + lastW + 2.0f && mouseY >= lastY - 2.0f && mouseY <= lastY + lastH + 2.0f;
         if (inside) {
             if (button == 1) {
                 contextMenu.openSmart("interface", lastX, lastY, lastW, lastH, (float) mouseX, (float) mouseY, hudScale.getValueFloat());
@@ -1944,6 +1920,8 @@ public class Interface extends Module implements WidgetLayout.Editable {
         final Identifier texture;
         final String iconGlyph;
         final RollingNumber rolling;
+        String compactText;
+        float compactWidth;
 
         WatermarkItem(String valText, String subText, Identifier texture, String iconGlyph, RollingNumber rolling) {
             this.valText = valText;

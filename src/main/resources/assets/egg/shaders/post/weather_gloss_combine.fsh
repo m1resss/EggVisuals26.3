@@ -115,8 +115,7 @@ vec3 toView(vec3 v) {
 }
 
 float linearDepth(float depth) {
-    float ndc = depth * 2.0 - 1.0;
-    return 2.0 * NearPlane * FarPlane / (FarPlane + NearPlane - ndc * (FarPlane - NearPlane));
+    return (NearPlane * FarPlane) / (NearPlane + clamp(depth, 0.0, 1.0) * (FarPlane - NearPlane));
 }
 
 float zenithFogValue(float vertexDistance, float fogStart, float fogEnd) {
@@ -138,7 +137,7 @@ vec3 zenithGrade(vec3 color) {
 }
 
 vec3 gradeScene(vec3 color, vec2 uv, float depth) {
-    if (depth >= 0.999999 || (WorldSaturation == 1.0 && WorldGrade == vec4(1.0))) {
+    if (depth <= 0.000001 || (WorldSaturation == 1.0 && WorldGrade == vec4(1.0))) {
         return color;
     }
     vec2 ndc = uv * 2.0 - 1.0;
@@ -286,7 +285,7 @@ void main() {
     float depth = texture(DepthSampler, texCoord).r;
 
     source.rgb = gradeScene(source.rgb, texCoord, depth);
-    if (depth >= 0.999999) {
+    if (depth <= 0.000001) {
 
         vec2 ndcSky = texCoord * 2.0 - 1.0;
         vec3 skyRay = normalize(toWorld(vec3(ndcSky.x * Aspect * TanHalfFov, ndcSky.y * TanHalfFov, -1.0)));
@@ -335,7 +334,7 @@ void main() {
 
     if (TerrainValid > 0.5) {
         float terrainRaw = texture(TerrainDepthSampler, texCoord).r;
-        if (terrainRaw < 0.999999) {
+        if (terrainRaw > 0.000001) {
             float terrainViewZ = linearDepth(terrainRaw);
             if (terrainViewZ - viewZ > 0.04 + viewZ * 0.012) {
                 fragColor = vec4(clamp(applyMist(color, mistHit), 0.0, 1.0), source.a);
@@ -453,7 +452,7 @@ void main() {
         }
         float sampled = texture(DepthSampler, uv).r;
 
-        if (sampled >= 0.999999) {
+        if (sampled <= 0.000001) {
             break;
         }
         float sceneDepth = linearDepth(sampled);

@@ -292,10 +292,14 @@ public final class WorldTweaks extends Module {
     }
 
     public Vector4f fogColor(Vector4f vanilla, Vector4f weatherColor, Frame frame) {
-        if (isEnabled() && customFog.get()) return WeatherProfile.color(fogColor.get());
+        if (isEnabled() && customFog.get()) {
+            Vector4f custom = WeatherProfile.color(0xFF000000 | (fogColor.get() & 0x00FFFFFF));
+            custom.w = 1.0f;
+            return custom;
+        }
         if (frame.amount() <= 0.002f) return vanilla;
         Vector4f result = new Vector4f(vanilla).lerp(weatherColor, frame.amount());
-        result.w = vanilla.w * (1 - 0.1f * frame.amount());
+        result.w = Math.max(vanilla.w, 0.92f * frame.amount());
         return result;
     }
 
@@ -304,8 +308,11 @@ public final class WorldTweaks extends Module {
         float amount = override ? 1 : frame.amount();
         if (amount <= 0.002f) return;
         float distance = override ? (float) fogDistance.get() : frame.fogDistance();
+        float startFrac = (override || weather.is("Туман")) ? 0.12f : 0.28f;
         fog.environmentalEnd = Mth.lerp(amount, fog.environmentalEnd, distance);
-        fog.environmentalStart = Math.min(fog.environmentalStart, fog.environmentalEnd * 0.85f);
+        fog.environmentalStart = Mth.lerp(amount, Math.min(fog.environmentalStart, fog.environmentalEnd * 0.5f), distance * startFrac);
+        fog.renderDistanceStart = Math.min(fog.renderDistanceStart, fog.environmentalStart);
+        fog.renderDistanceEnd = Math.min(fog.renderDistanceEnd, fog.environmentalEnd);
         fog.skyEnd = Math.min(fog.skyEnd, fog.environmentalEnd);
         fog.cloudEnd = Math.min(fog.cloudEnd, fog.environmentalEnd);
     }

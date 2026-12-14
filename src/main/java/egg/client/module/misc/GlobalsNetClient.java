@@ -18,6 +18,18 @@ public class GlobalsNetClient implements Runnable {
     private static final int UDP_PORT = 38244;
 
     private final Globals module;
+    // Dedicated sessions reuse MQTT framing without subscribing to Globals or broadcasting player data.
+    public interface Channel {
+        String topic();
+        String poll(long now);
+        void receive(String payload);
+        void connected(boolean state);
+    }
+    private final Channel channel;
+    public GlobalsNetClient(Channel channel) {
+        this.channel = channel;
+        this.module = null;
+    }
     private final AtomicBoolean running = new AtomicBoolean(false);
     private Thread workerThread;
     private Socket socket;
@@ -32,13 +44,14 @@ public class GlobalsNetClient implements Runnable {
 
     public GlobalsNetClient(Globals module) {
         this.module = module;
+        this.channel = null;
     }
 
     public synchronized void start() {
         if (this.running.get()) return;
         this.running.set(true);
 
-        try {
+        if (channel == null) try {
             MulticastSocket mcast = new MulticastSocket(null);
             mcast.setReuseAddress(true);
             mcast.bind(new InetSocketAddress(UDP_PORT));
@@ -54,7 +67,7 @@ public class GlobalsNetClient implements Runnable {
             }
         }
 
-        this.workerThread = new Thread(this, "Egg-Globals-NetClient");
+        this.workerThread = new Thread(this, channel == null ? "Egg-Globals-NetClient" : "Egg-Chess");
         this.workerThread.setDaemon(true);
         this.workerThread.start();
     }
@@ -112,6 +125,7 @@ public class GlobalsNetClient implements Runnable {
         while (this.running.get()) {
             try {
                 connectAndListen();
+                closeSocket();
             } catch (Throwable t) {
                 closeSocket();
             }
@@ -141,13 +155,15 @@ public class GlobalsNetClient implements Runnable {
             throw new Exception("Expected CONNACK (0x20), got: " + connackHeader);
         }
         int remLen = readRemainingLength(this.in);
+        if (remLen != 2) throw new java.io.IOException("Bad CONNACK");
         byte[] connackBody = new byte[remLen];
         readFully(this.in, connackBody);
         if (connackBody.length >= 2 && connackBody[1] != 0) {
             throw new Exception("Broker rejected connection, code: " + connackBody[1]);
         }
 
-        subscribeToTopics();
+        if (channel == null) subscribeToTopics();
+        else sendSubscribe(channel.topic());
 
         this.lastHeartbeatTime = 0L;
         this.lastPingTime = System.currentTimeMillis();
@@ -155,7 +171,12 @@ public class GlobalsNetClient implements Runnable {
         while (this.running.get() && this.socket != null && !this.socket.isClosed()) {
             long now = System.currentTimeMillis();
 
-            if (now - this.lastHeartbeatTime > 2500L) {
+            if (channel != null) {
+                String packet = channel.poll(now);
+                if (packet != null) sendPublish(channel.topic(), packet);
+                if (now - lastHeartbeatTime > 35000L && lastHeartbeatTime != 0) break;
+                if (lastHeartbeatTime == 0) lastHeartbeatTime = now;
+            } else if (now - this.lastHeartbeatTime > 2500L) {
                 this.lastHeartbeatTime = now;
                 sendHeartbeat();
             }
@@ -175,11 +196,18 @@ public class GlobalsNetClient implements Runnable {
                 if (header == -1) break;
                 int packetType = (header >> 4) & 0x0F;
                 int packetRemLen = readRemainingLength(this.in);
-                if (packetRemLen < 0) break;
+                if (packetRemLen < 0 || (channel != null && packetRemLen > 2048)) break;
 
                 byte[] packetData = new byte[packetRemLen];
                 readFully(this.in, packetData);
 
+                if (channel != null) {
+                    lastHeartbeatTime = now;
+                    if (packetType == 9) {
+                        if (packetData.length < 3 || packetData[2] != 0) break;
+                        channel.connected(true);
+                    }
+                }
                 if (packetType == 3) {
                     handlePublish(packetData);
                 } else if (packetType == 13) {
@@ -218,6 +246,9 @@ public class GlobalsNetClient implements Runnable {
                         mod.selectedSword();
             }
 
+            // Keep the six legacy slots in place even when no accessories are equipped.
+            if (cosmeticsData.isEmpty()) cosmeticsData = ";;;;;";
+            cosmeticsData += this.module.hasDynamicCape() ? ";1" : ";0";
             String payload = name + ":" + uuid + ":EggVisual:" + System.currentTimeMillis() + ":" + cosmeticsData;
 
             sendPublish(TOPIC_PREFIX + this.currentServer, payload);
@@ -259,7 +290,8 @@ public class GlobalsNetClient implements Runnable {
             if (payloadLen <= 0) return;
 
             String payload = new String(data, payloadOffset, payloadLen, StandardCharsets.UTF_8);
-            this.module.onMessageReceived(topic, payload);
+            if (channel == null) this.module.onMessageReceived(topic, payload);
+            else if (topic.equals(channel.topic())) channel.receive(payload);
         } catch (Exception ignored) {
         }
     }
@@ -339,6 +371,7 @@ public class GlobalsNetClient implements Runnable {
     }
 
     private void closeSocket() {
+        if (channel != null) channel.connected(false);
         try {
             if (this.socket != null) {
                 this.socket.close();

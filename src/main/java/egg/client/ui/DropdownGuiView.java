@@ -112,12 +112,12 @@ public final class DropdownGuiView {
             {"Эффекты", "KillEffect", "TotemPop", "JumpCircles", "HitParticles", "HitEffect", "Trail", "Lyrics",
                     "Hitmarker", "HitSounds"},
             {"Интерфейс", "Interface", "Target HUD", "NameTags", "ArmorHUD", "Cooldowns", "PotionHUD", "Keybinds",
-                    "ShulkerPreview", "Crosshair", "Hearts"},
+                    "ShulkerPreview", "Crosshair", "Hearts", "Apple Skin"},
             {"Рука и Мир", "View Model", "Swing Animation", "HandVapor", "HMI", "Animations", "Smooth Eat", "LeftHand", "Motion Blur",
                     "World Tweaks", "NoRender", "Aspect Ratio", "ThirdPerson"},
-            {"Разное", "Sprint", "FastEXP", "InventorySorter", "Container Search",
+            {"Разное", "Chess", "Sprint", "FastEXP", "InventorySorter", "Container Search",
                     "Important Items", "AutoAccept", "SoundReducer", "Cosmetics", "Zako Optimization", "TickSync",
-                    "DiscordRPC", "Server Assistant", "StreamerMode", "Globals", "Fun", "FakePlayer", "Rollback", "ClientSettings"}
+                    "DiscordRPC", "Server Assistant", "StreamerMode", "Globals", "Fun", "FakePlayer", "ClientSettings"}
     };
 
     private final ClickGuiScreen parent;
@@ -1581,12 +1581,12 @@ public final class DropdownGuiView {
             Draw2DProcessor.INSTANCE.getBlurPipeline().capture(14.0f, 2);
         }
 
-        panelScale = Math.min(1f, Math.min((screenW - 16f) / 412f, (screenH - 16f) / 254f));
+        float mw = inventoryPanel ? 480f : 558f;
+        float mh = inventoryPanel ? 268f : 314f;
+        panelScale = Math.min(1f, Math.min((screenW - 16f) / mw, (screenH - 16f) / mh));
         if (panelScale <= 0f) return;
         context.pose().pushMatrix();
         context.pose().scale(panelScale, panelScale);
-        float mw = Math.min(inventoryPanel ? 464f : 542f, (screenW - 16f) / panelScale);
-        float mh = Math.min(inventoryPanel ? 274f : 318f, (screenH - 16f) / panelScale);
         float mx = Math.round((screenW / panelScale - mw) * .5f);
         float my = Math.round((screenH / panelScale - mh) * .5f + (1f - p) * 6f);
         panelX = mx;
@@ -1603,15 +1603,17 @@ public final class DropdownGuiView {
         float hdrH = PANEL_HEADER;
         Render2D.drawRoundedRect(context, mx + 1.0f, my + hdrH, mw - 2.0f, 1.0f, 0.0f,
                 ColorUtil.rgba(255, 255, 255, (int) (18 * alpha)));
-        Draw2DProcessor.INSTANCE.a(Render2D.getMatrix(context), DynamicGuiTextures.getEggMark(),
-                mx + 12, my + 7, 16, 16, 0f, ColorUtil.withAlphaFloat(accent, alpha));
-        Fonts.b.a(Render2D.getMatrix(context), title, mx + 34f, Fonts.b.a(title, 13.0f, my + hdrH * 0.5f),
+        Render2D.drawRoundedRect(context, mx + 11, my + 6, 18, 18, 6,
+                ColorUtil.withAlphaFloat(accent, .11f * alpha));
+        IconRenderer.drawCategoryIcon(context, inventoryPanel ? egg.client.module.Category.INVENTORY : egg.client.module.Category.COSMETICS,
+                mx + 14.5f, my + 9.5f, 11, ColorUtil.withAlphaFloat(accent, alpha));
+        Fonts.b.a(Render2D.getMatrix(context), title, mx + 36f, Fonts.b.a(title, 13.0f, my + hdrH * 0.5f),
                 13.0f, ColorUtil.withAlphaFloat(TEXT_PRIMARY, alpha));
 
         float closeSize = 22.0f;
         if (inventoryPanel) {
             String hint = Minecraft.getInstance().player == null ? "Для записи предметов войдите в мир"
-                    : "ЛКМ по слоту — предмет из руки   ·   ПКМ — очистить";
+                    : "ЛКМ   Из руки     /     ПКМ   Очистить слот";
             float size = Math.min(8.5f, (mw - 175f) * 8.5f / Math.max(1f, Fonts.b.a(hint, 8.5f)));
             Fonts.b.a(Render2D.getMatrix(context), hint, mx + mw - 46 - Fonts.b.a(hint, size),
                     Fonts.b.a(size, my + hdrH * .5f), size, ColorUtil.withAlphaFloat(TEXT_SECONDARY, alpha));
@@ -1619,10 +1621,8 @@ public final class DropdownGuiView {
         float closeX = mx + mw - 10.0f - closeSize;
         float closeY = my + (hdrH - closeSize) * 0.5f;
         boolean closeHov = localX >= closeX && localX <= closeX + closeSize && localY >= closeY && localY <= closeY + closeSize;
-        if (closeHov) {
-            Render2D.drawRoundedRect(context, closeX, closeY, closeSize, closeSize, 6.0f,
-                    ColorUtil.withAlphaFloat(COL_CONTROL_HOVER, 0.90f * alpha));
-        }
+        Render2D.drawRoundedRect(context, closeX + 2, closeY + 2, 18, 18, 9,
+                ColorUtil.withAlphaFloat(0xFFFFFFFF, (closeHov ? .14f : .055f) * alpha));
         Fonts.a.drawCentered(Render2D.getMatrix(context), GLYPH_CROSS, closeX + closeSize * 0.5f, closeY + closeSize * 0.5f,
                 9.5f, ColorUtil.withAlphaFloat(closeHov ? TEXT_PRIMARY : TEXT_SECONDARY, alpha), 0.0f);
 

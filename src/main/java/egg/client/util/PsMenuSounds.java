@@ -24,6 +24,13 @@ public final class PsMenuSounds {
     private static final SoundPool CONFIRM = SELECT;
     private static final SoundPool BACK = new SoundPool(BASE + "ps_return.wav", 2, 0.62f, 90L);
     private static final SoundPool TAB = new SoundPool(BASE + "ps_switch.wav", 2, 0.53f, 120L);
+    private static final String AMBIENT_PATH = BASE + "ps_ambient.wav";
+
+    private static volatile long ambientAliveUntil;
+    private static volatile boolean ambientDucked;
+    private static volatile boolean ambientThreadStarted;
+    private static Clip ambientClip;
+    private static float ambientGain;
 
     private static boolean preloaded;
 
@@ -59,6 +66,61 @@ public final class PsMenuSounds {
 
     public static void playTab() {
         TAB.play();
+    }
+
+    public static void keepAmbientAlive(boolean duckForMusic) {
+        ambientAliveUntil = System.currentTimeMillis() + 300L;
+        ambientDucked = duckForMusic;
+        if (!ambientThreadStarted) {
+            synchronized (PsMenuSounds.class) {
+                if (!ambientThreadStarted) {
+                    ambientThreadStarted = true;
+                    Thread t = new Thread(PsMenuSounds::ambientLoop, "PsMenuAmbient-Loop");
+                    t.setDaemon(true);
+                    t.start();
+                }
+            }
+        }
+    }
+
+    public static void stopAmbient() {
+        ambientAliveUntil = 0L;
+    }
+
+    private static void ambientLoop() {
+        while (true) {
+            try {
+                Thread.sleep(45L);
+                long now = System.currentTimeMillis();
+                float menuVol = ClientSettings.getOpenSoundVolume();
+                boolean want = now < ambientAliveUntil && !ambientDucked && menuVol > 0.001f;
+                float target = want ? (0.24f * Math.max(0.45f, Math.min(1.0f, menuVol))) : 0.0f;
+
+                if (want && ambientClip == null) {
+                    byte[] bytes = readBytes(AMBIENT_PATH);
+                    ambientClip = createClip(bytes);
+                    if (ambientClip != null) {
+                        ambientGain = 0.0005f;
+                        applyVolume(ambientClip, ambientGain);
+                        ambientClip.loop(Clip.LOOP_CONTINUOUSLY);
+                    }
+                }
+                if (ambientClip != null) {
+                    float speed = target > ambientGain ? 0.045f : 0.14f;
+                    ambientGain += (target - ambientGain) * speed;
+                    if (target <= 0.0001f && ambientGain < 0.0015f) {
+                        ambientGain = 0.0f;
+                        if (ambientClip.isRunning()) ambientClip.stop();
+                    } else {
+                        if (!ambientClip.isRunning() && want) {
+                            ambientClip.loop(Clip.LOOP_CONTINUOUSLY);
+                        }
+                        applyVolume(ambientClip, ambientGain);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private static byte[] readBytes(String path) {

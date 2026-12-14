@@ -9,37 +9,52 @@ layout(location = 0) in vec2 texCoord;
 layout(location = 1) in vec4 vertexColor;
 layout(location = 0) out vec4 fragColor;
 
+float hash(vec2 p) {
+    vec3 a = fract(p.xyx * vec3(0.1031,0.11369,0.13787));
+    a += dot(a,a.yzx+19.19);
+    return fract((a.x+a.y)*a.z);
+}
+
+float noise(vec2 p) {
+    vec2 i=floor(p), f=fract(p);
+    f=f*f*(3.0-2.0*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+               mix(hash(i+vec2(0,1)),hash(i+1.0),f.x),f.y);
+}
+
 void main() {
-    vec2 uv = vec2(mod(texCoord.x, 2.0), texCoord.y);
-    float mode = floor(texCoord.x * 0.5);
+    vec2 uv = vec2(mod(texCoord.x,2.0),texCoord.y);
+    float mode = floor(texCoord.x*0.5);
+    vec2 p = uv*2.0-1.0;
+    float r = length(p);
+    vec3 fire = FireColor.rgb;
     if (mode < 0.5) {
         fragColor = vertexColor;
     } else if (mode < 1.5) {
-        float y = uv.y;
-        float bend = vertexColor.r * 2.0 - 1.0;
-        float split = vertexColor.g * 2.0 - 1.0;
-        float center = 0.49 + (bend * 0.19 + sin(y * 8.2 + split) * 0.055) * y;
-        float bulb = smoothstep(-0.05, 0.23, y) * (1.0 - smoothstep(0.30, 0.95, y));
-        float width = (0.28 * pow(max(0.0, 1.0 - y), 0.72) + 0.17 * bulb)
-                * smoothstep(-0.005, 0.082, y);
-        float edge = width - abs(uv.x - center);
-        float branch = (0.112 - abs(uv.x - 0.48 - split * 0.31 + y * split * 0.15))
-                * smoothstep(0.11, 0.27, y) * (1.0 - smoothstep(0.4, 0.69, y));
-        edge = max(edge, branch - 0.020);
-        float mask = smoothstep(-0.029, 0.074, edge) * smoothstep(0.0, 0.09, y);
-        float inner = smoothstep(0.022, 0.215, edge) * (1.0 - smoothstep(0.48, 0.88, y));
-        float core = smoothstep(0.31, 0.78, inner);
-        vec3 fireBase = clamp(FireColor.rgb, vec3(0.0), vec3(1.0));
-        vec3 outer = pow(fireBase, vec3(1.45)) * 0.95;
-        vec3 mid = min(vec3(1.0), mix(fireBase, vec3(1.0), 0.22) * 1.05);
-        vec3 hotCore = mix(fireBase, vec3(1.0), 0.74);
-        vec3 flame = mix(outer, mid, inner);
-        flame = mix(flame, hotCore, core);
-        fragColor = vec4(flame, mask * vertexColor.a * mix(0.72, 1.0, core));
+        // Buoyant, turbulent plume. R is the seed, G the local age.
+        float t = vertexColor.g;
+        vec2 q = p*1.7 + vec2(vertexColor.r*27.0,-t*2.6);
+        float a = noise(q);
+        float b = noise(q*2.8+a*2.2);
+        float density = 0.54*a+0.31*b+0.15*noise(q*7.0+b);
+        float mask = (1.0-smoothstep(0.13,1.0,r))*smoothstep(0.17,0.78,density);
+        vec3 smoke = mix(vec3(0.075,0.07,0.085),vec3(0.56,0.53,0.51),density);
+        smoke += fire*pow(1.0-t,3.0)*0.52;
+        fragColor = vec4(smoke,vertexColor.a*mask);
+    } else if (mode < 2.5) {
+        fragColor = vec4(vertexColor.rgb,vertexColor.a*exp(-5.2*r*r)*(1.0-smoothstep(0.66,1.0,r)));
+    } else if (mode < 3.5) {
+        float grit = noise(p*48.0);
+        float clump = noise(p*6.0+grit*0.4);
+        float dust = 1.0-smoothstep(0.08,0.94,r+0.34*(clump-0.5)+0.15*grit);
+        vec3 soot = vec3(0.042,0.036,0.04)+vec3(0.31)*grit*clump;
+        float coal = smoothstep(0.68,0.86,grit)*smoothstep(0.48,0.76,clump);
+        fragColor = vec4(soot+coal*fire*vertexColor.r,dust*vertexColor.a);
     } else {
-        float r = length(uv - 0.5) * 2.0;
-        float halo = exp(-5.2 * r * r) * (1.0 - smoothstep(0.56, 1.0, r));
-        fragColor = vec4(vertexColor.rgb, vertexColor.a * halo);
+        // Torn flakes, tapered at both ends.
+        float cut = abs(p.x+0.26*p.y)+0.57*abs(p.y)+0.24*noise(p*4.0);
+        float alpha = (1.0-smoothstep(0.7,0.91,cut))*(1.0-smoothstep(0.68,1.0,abs(p.y)));
+        fragColor = vec4(vertexColor.rgb*(0.82+0.18*p.x),vertexColor.a*alpha);
     }
     if (fragColor.a < 0.005) discard;
 }

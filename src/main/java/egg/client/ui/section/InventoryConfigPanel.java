@@ -37,9 +37,9 @@ public class InventoryConfigPanel {
     private static final Identifier ICON_TRASH = Identifier.fromNamespaceAndPath("egg", "textures/icons/gui_trash.png");
 
     private static final float COL_GAP = 8.0f;
-    private static final float BOTTOM_H = 22.0f;
+    private static final float BOTTOM_H = 24.0f;
     private static final float BOTTOM_GAP = 8.0f;
-    private static final float ROW_H = 29.0f;
+    private static final float ROW_H = 33.0f;
     private static final float ROW_GAP = 4.0f;
 
     private static InventoryPreset previewPreset;
@@ -121,19 +121,12 @@ public class InventoryConfigPanel {
                                        List<InventoryPreset> presets, float mouseX, float mouseY,
                                        float alpha, boolean blurred) {
         Bounds card = layout.leftCard;
-        drawSurface(context, card, alpha, blurred, false);
-
-        float hdrCy = card.y + 13.0f;
-        IconRenderer.drawCategoryIcon(context, Category.INVENTORY, card.x + 10.0f, hdrCy - 4.75f, 9.5f,
+        float hdrCy = card.y + 11;
+        drawTextCenteredY(context, Fonts.b, "Наборы", card.x + 5, hdrCy, 11,
                 ColorUtil.withAlphaFloat(Theme.TEXT_TITLE, alpha));
-        drawTextCenteredY(context, Fonts.b, "Сохранения", card.x + 23.0f, hdrCy, 11.0f,
-                ColorUtil.withAlphaFloat(Theme.TEXT_TITLE, alpha));
-
-        String countLabel = formatSavesCount(presets.size());
-        float cw = Fonts.sfRegular.a(countLabel, 9.5f);
-        drawTextCenteredY(context, Fonts.sfRegular, countLabel, card.x + card.w - 10.0f - cw, hdrCy, 9.5f,
-                ColorUtil.withAlphaFloat(Theme.TEXT_MUTED, alpha));
-
+        String countLabel = Integer.toString(presets.size());
+        drawTextCenteredY(context, Fonts.sfRegular, countLabel, card.x + card.w - 6 - Fonts.sfRegular.a(countLabel, 10), hdrCy, 10,
+                ColorUtil.withAlphaFloat(Theme.TEXT_SUB, alpha));
         Bounds list = layout.leftList;
         float contentH = Math.max(0.0f, presets.size() * (ROW_H + ROW_GAP) - ROW_GAP);
         maxScroll = Math.max(0.0f, contentH - list.h);
@@ -142,7 +135,7 @@ public class InventoryConfigPanel {
         scrollOffset = Math.clamp(scrollOffset, 0.0f, maxScroll);
 
         if (presets.isEmpty()) {
-            drawTextCentered(context, Fonts.sfRegular, "Нет сохранений", list.centerX(), list.centerY(), 10.5f,
+            drawTextCentered(context, Fonts.sfRegular, "Сохраните первый набор", list.centerX(), list.centerY(), 10.5f,
                     ColorUtil.withAlphaFloat(Theme.TEXT_MUTED, alpha));
             return;
         }
@@ -169,29 +162,18 @@ public class InventoryConfigPanel {
                                         boolean selected, boolean active, float mouseX, float mouseY, float alpha) {
         Bounds row = rb.row;
         boolean hovered = row.contains(mouseX, mouseY);
-        int bg = selected
-                ? ColorUtil.rgba(30, 35, 48, Math.round(155 * alpha))
-                : hovered
-                        ? ColorUtil.rgba(25, 29, 40, Math.round(138 * alpha))
-                        : ColorUtil.rgba(17, 20, 28, Math.round(115 * alpha));
-        int border = selected
-                ? ColorUtil.withAlphaFloat(ColorUtil.interpolate(0xFFFFFFFF, Theme.getAccent(), 0.45f), 0.36f * alpha)
-                : hovered
-                        ? ColorUtil.rgba(210, 218, 234, Math.round(30 * alpha))
-                        : ColorUtil.rgba(210, 218, 234, Math.round(16 * alpha));
-
-        Render2D.drawRoundedRect(context, row.x, row.y, row.w, row.h, 6.0f, bg);
-        Render2D.drawRoundedOutline(context, row.x, row.y, row.w, row.h, 6.0f, 0.75f, border);
-
-        int iconCol = active
-                ? ColorUtil.withAlphaFloat(ColorUtil.interpolate(Theme.getAccent(), Theme.TEXT_TITLE, 0.35f), alpha)
-                : ColorUtil.withAlphaFloat(Theme.TEXT_MUTED, alpha);
-        IconRenderer.drawCategoryIcon(context, Category.INVENTORY, row.x + 8.0f, row.centerY() - 4.5f, 9.0f, iconCol);
-
-        float textX = row.x + 22.0f;
-        float maxTextW = Math.max(24.0f, rb.loadBtn.x - textX - 6.0f);
-        float titleCy = row.y + 10.0f;
-        float subCy = row.y + 20.5f;
+        int accent = ColorUtil.lerp(Theme.getAccent(), 0xFFFFFFFF, .25f);
+        int start = selected ? ColorUtil.withAlpha(accent, 38) : hovered ? 0x19FFFFFF : 0x09FFFFFF;
+        int end = selected ? ColorUtil.withAlpha(accent, 12) : hovered ? 0x0FFFFFFF : 0x05FFFFFF;
+        int left = ColorUtil.withAlphaFloat(start, alpha), right = ColorUtil.withAlphaFloat(end, alpha);
+        Render2D.drawGradientRect(context, row.x, row.y, row.w, row.h, 7, left, right, right, left);
+        if (selected) Render2D.drawRoundedRect(context, row.x, row.y + 7, 2, row.h - 14, 1, ColorUtil.withAlphaFloat(accent, alpha));
+        int dot = active ? 0xFF76E6B9 : 0x50687993;
+        Render2D.drawRoundedRect(context, row.x + 8, row.centerY() - 2, 4, 4, 2, ColorUtil.withAlphaFloat(dot, alpha));
+        float textX = row.x + 18;
+        float maxTextW = Math.max(12, rb.loadBtn.x - textX - 3);
+        float titleCy = row.y + 10.5f;
+        float subCy = row.y + 22.5f;
 
         if (renamingPreset == preset) {
             String editStr = renameBuffer.toString();
@@ -210,9 +192,9 @@ public class InventoryConfigPanel {
         }
 
         int count = countItems(preset);
-        String itemsLabel = formatItemCount(count);
+        String itemsLabel = active ? "Активен  ·  " + count + "/41" : formatItemCount(count);
         drawTextCenteredY(context, Fonts.sfRegular, trimMsdf(itemsLabel, Fonts.sfRegular, 8.8f, maxTextW),
-                textX, subCy, 8.8f, ColorUtil.withAlphaFloat(Theme.TEXT_MUTED, alpha));
+                textX, subCy, 8.8f, ColorUtil.withAlphaFloat(active ? 0xFF88DCC0 : Theme.TEXT_SUB, alpha));
 
         boolean loadHov = rb.loadBtn.contains(mouseX, mouseY);
         int loadBg = loadHov
@@ -246,22 +228,21 @@ public class InventoryConfigPanel {
     private static void renderRightCard(GuiGraphicsExtractor context, Layout layout, InventoryLayoutManager manager,
                                         float mouseX, float mouseY, float alpha, boolean blurred) {
         Bounds card = layout.rightCard;
-        drawSurface(context, card, alpha, blurred, false);
-
-        float hdrCy = card.y + 13.0f;
-        IconRenderer.drawTextureCentered(context, ICON_EYE, card.x + 14.0f, hdrCy, 10.0f,
+        int accent = ColorUtil.lerp(Theme.getAccent(), 0xFFFFFFFF, .28f);
+        int top = ColorUtil.withAlphaFloat(ColorUtil.lerp(0xFF111721, accent, .045f), alpha);
+        int bottom = ColorUtil.withAlphaFloat(0xFF0D1119, alpha);
+        Render2D.drawGradientRect(context, card.x, card.y, card.w, card.h, 10, top, top, bottom, bottom);
+        Render2D.drawRoundedOutline(context, card.x, card.y, card.w, card.h, 10, .6f, ColorUtil.withAlphaFloat(0x19FFFFFF, alpha));
+        String title = previewPreset == null ? "Раскладка" : cleanPresetName(previewPreset.getName());
+        String status = previewPreset == null ? "" : (previewPreset == manager.getActivePreset() ? "Активен" : "Просмотр");
+        drawTextCenteredY(context, Fonts.b, trimMsdf(title, Fonts.b, 11, card.w - 90), layout.slots[39].x, card.y + 14, 11,
                 ColorUtil.withAlphaFloat(Theme.TEXT_TITLE, alpha));
-        drawTextCenteredY(context, Fonts.b, "Просмотр", card.x + 23.0f, hdrCy, 11.0f,
-                ColorUtil.withAlphaFloat(Theme.TEXT_TITLE, alpha));
-
-        if (previewPreset != null) {
-            float nameX = card.x + 23.0f + Fonts.b.a("Просмотр", 11.0f) + 6.0f;
-            float maxW = Math.max(20.0f, card.x + card.w - 10.0f - nameX);
-            String pName = trimMsdf(cleanPresetName(previewPreset.getName()), Fonts.sfRegular, 10.2f, maxW);
-            drawTextCenteredY(context, Fonts.sfRegular, pName, nameX, hdrCy, 10.2f,
-                    ColorUtil.withAlphaFloat(Theme.TEXT_MUTED, alpha));
-        }
-
+        drawTextCenteredY(context, Fonts.sfRegular, status, card.x + card.w - 11 - Fonts.sfRegular.a(status, 9.5f),
+                card.y + 14, 9.5f, ColorUtil.withAlphaFloat(previewPreset == manager.getActivePreset() ? 0xFF88DCC0 : Theme.TEXT_SUB, alpha));
+        Bounds off = layout.slots[40];
+        String hand = "Вторая рука";
+        drawTextCenteredY(context, Fonts.sfRegular, hand, off.x - 6 - Fonts.sfRegular.a(hand, 8.5f),
+                off.centerY(), 8.5f, ColorUtil.withAlphaFloat(Theme.TEXT_MUTED, alpha));
         Minecraft client = Minecraft.getInstance();
         Inventory playerInv = client.player == null ? null : client.player.getInventory();
         int hoveredSlot = -1;
@@ -276,20 +257,15 @@ public class InventoryConfigPanel {
                 ItemStack stack = rule == null ? ItemStack.EMPTY : rule.getDisplayStack();
                 boolean occupied = !stack.isEmpty();
 
-                int fill = hovered
-                        ? ColorUtil.rgba(46, 52, 68, Math.round(215 * alpha))
-                        : occupied
-                                ? ColorUtil.rgba(25, 28, 38, Math.round(195 * alpha))
-                                : ColorUtil.rgba(17, 19, 27, Math.round(155 * alpha));
-                int outline = hovered
-                        ? ColorUtil.withAlphaFloat(ColorUtil.interpolate(0xFFFFFFFF, Theme.getAccent(), 0.5f), 0.55f * alpha)
-                        : occupied
-                                ? ColorUtil.rgba(255, 255, 255, Math.round(24 * alpha))
-                                : ColorUtil.rgba(255, 255, 255, Math.round(14 * alpha));
-
-                Render2D.drawRoundedRect(context, slot.x, slot.y, slot.w, slot.h, 4.0f, fill);
-                Render2D.drawRoundedOutline(context, slot.x, slot.y, slot.w, slot.h, 4.0f, 0.65f, outline);
-
+                boolean hotbar = id < 9;
+                int fill = hovered ? ColorUtil.withAlpha(accent, 62) : hotbar ? ColorUtil.withAlpha(accent, 23)
+                        : occupied ? 0x16FFFFFF : 0x09000000;
+                int outline = hovered ? ColorUtil.withAlpha(accent, 190) : hotbar ? ColorUtil.withAlpha(accent, 54)
+                        : occupied ? 0x1BFFFFFF : 0x12FFFFFF;
+                Render2D.drawRoundedRect(context, slot.x, slot.y, slot.w, slot.h, 5, ColorUtil.withAlphaFloat(fill, alpha));
+                Render2D.drawRoundedOutline(context, slot.x, slot.y, slot.w, slot.h, 5, .65f, ColorUtil.withAlphaFloat(outline, alpha));
+                if (!occupied && hotbar) drawTextCentered(context, Fonts.sfRegular, Integer.toString(id + 1),
+                        slot.centerX(), slot.centerY(), 9, ColorUtil.withAlphaFloat(0x709CA9C0, alpha));
                 if (occupied) {
                     int ix = Math.round(slot.centerX() - 8.0f);
                     int iy = Math.round(slot.centerY() - 8.0f);
@@ -330,7 +306,7 @@ public class InventoryConfigPanel {
         String raw = nameInputBuffer.toString();
         float maxInW = input.w - 16.0f;
         if (raw.isEmpty() && !nameInputFocused) {
-            drawTextCenteredY(context, Fonts.sfRegular, "Название инвентаря", input.x + 9.0f, input.centerY(), 10.0f,
+            drawTextCenteredY(context, Fonts.sfRegular, "Название набора", input.x + 9.0f, input.centerY(), 10.0f,
                     ColorUtil.withAlphaFloat(Theme.TEXT_MUTED, alpha));
         } else {
             String vis = trimMsdf(raw, Fonts.sfRegular, 10.2f, maxInW);
@@ -345,44 +321,21 @@ public class InventoryConfigPanel {
 
         Bounds save = layout.saveBtn;
         boolean saveHov = save.contains(mouseX, mouseY);
-        int saveBg = saveHov
-                ? ColorUtil.rgba(34, 39, 52, Math.round(185 * alpha))
-                : ColorUtil.rgba(21, 24, 34, Math.round(160 * alpha));
-        int saveBorder = saveHov
-                ? ColorUtil.rgba(210, 218, 234, Math.round(52 * alpha))
-                : ColorUtil.rgba(210, 218, 234, Math.round(24 * alpha));
-        Render2D.drawRoundedRect(context, save.x, save.y, save.w, save.h, 6.0f, saveBg);
-        Render2D.drawRoundedOutline(context, save.x, save.y, save.w, save.h, 6.0f, 0.8f, saveBorder);
-        drawTextCentered(context, Fonts.b, "+ Сохранить", save.centerX(), save.centerY(), 10.0f,
-                ColorUtil.withAlphaFloat(saveHov ? 0xFFFFFFFF : Theme.TEXT_SUB, alpha));
+        int accent = ColorUtil.lerp(Theme.getAccent(), 0xFFFFFFFF, saveHov ? .58f : .38f);
+        Render2D.drawRoundedRect(context, save.x, save.y, save.w, save.h, 7, ColorUtil.withAlphaFloat(accent, alpha));
+        drawTextCentered(context, Fonts.b, "Сохранить", save.centerX(), save.centerY(), 10,
+                ColorUtil.withAlphaFloat(0xFF080D17, alpha));
 
         InventorySorter sorter = ModuleManager.getInstance().getModule(InventorySorter.class);
-        boolean sorterEnabled = sorter != null && sorter.isEnabled();
+        boolean enabled = sorter != null && sorter.isEnabled();
         Bounds toggle = layout.toggleBtn;
-        boolean togHov = toggle.contains(mouseX, mouseY);
-        int togBg = sorterEnabled
-                ? ColorUtil.rgba(togHov ? 34 : 21, togHov ? 39 : 24, togHov ? 52 : 34, Math.round((togHov ? 185 : 160) * alpha))
-                : ColorUtil.rgba(26, 52, 40, Math.round((togHov ? 195 : 165) * alpha));
-        int togBorder = sorterEnabled
-                ? ColorUtil.rgba(210, 218, 234, Math.round((togHov ? 50 : 24) * alpha))
-                : ColorUtil.rgba(52, 211, 153, Math.round((togHov ? 165 : 105) * alpha));
-        Render2D.drawRoundedRect(context, toggle.x, toggle.y, toggle.w, toggle.h, 6.0f, togBg);
-        Render2D.drawRoundedOutline(context, toggle.x, toggle.y, toggle.w, toggle.h, 6.0f, 0.8f, togBorder);
-
-        String toggleLabel = sorterEnabled ? "Выключить" : "Включить";
-        if (sorterEnabled) {
-            float iconSz = 6.8f;
-            float gap = 4.5f;
-            float tw = Fonts.b.a(toggleLabel, 10.0f);
-            float startX = toggle.centerX() - (iconSz + gap + tw) * 0.5f;
-            IconRenderer.drawCrossIcon(context, startX + iconSz * 0.5f, toggle.centerY(), iconSz,
-                    ColorUtil.withAlphaFloat(togHov ? 0xFFFFFFFF : Theme.TEXT_MUTED, alpha));
-            drawTextCenteredY(context, Fonts.b, toggleLabel, startX + iconSz + gap, toggle.centerY(), 10.0f,
-                    ColorUtil.withAlphaFloat(togHov ? 0xFFFFFFFF : Theme.TEXT_SUB, alpha));
-        } else {
-            drawTextCentered(context, Fonts.b, toggleLabel, toggle.centerX(), toggle.centerY(), 10.0f,
-                    ColorUtil.rgba(110, 231, 183, Math.round(245 * alpha)));
-        }
+        if (toggle.contains(mouseX, mouseY)) Render2D.drawRoundedRect(context, toggle.x, toggle.y, toggle.w, toggle.h,
+                6, ColorUtil.withAlphaFloat(0x10FFFFFF, alpha));
+        drawTextCenteredY(context, Fonts.b, "Сортировка", toggle.x + 6, toggle.centerY(), 10, ColorUtil.withAlphaFloat(Theme.TEXT_SUB, alpha));
+        float tx = toggle.x + toggle.w - 30;
+        Render2D.drawRoundedRect(context, tx, toggle.centerY()-6, 24, 12, 6, ColorUtil.withAlphaFloat(enabled ? accent : 0xFF323947, alpha));
+        Render2D.drawRoundedRect(context, tx + (enabled ? 14 : 2), toggle.centerY()-4, 8, 8, 4,
+                ColorUtil.withAlphaFloat(enabled ? 0xFF101722 : 0xFFADB7C8, alpha));
     }
 
     public static boolean mouseClicked(float x, float y, float w, float h, double mouseX, double mouseY, int button) {
@@ -586,33 +539,18 @@ public class InventoryConfigPanel {
     }
 
     private static Layout computeLayout(Bounds area) {
-        float slotGap = 2.5f;
-        float slotSize = Math.clamp((area.w * 0.515f - 18.0f - 8.0f * slotGap) / 9.0f, 16.0f, 20.0f);
-        float gridW = 9.0f * slotSize + 8.0f * slotGap;
-        float rightPadX = 9.0f;
-        float rightW = gridW + rightPadX * 2.0f;
-        float leftW = Math.max(150.0f, area.w - COL_GAP - rightW);
-
-        float headerH = 24.0f;
-        float armorGap = 5.0f;
-        float mainGap = 7.0f;
-        float botPad = 9.0f;
-        float rightMinH = 6.0f + headerH + slotSize + armorGap + (3.0f * slotSize + 2.0f * slotGap) + mainGap + slotSize + botPad;
-        float maxCardsH = Math.max(120.0f, area.h - BOTTOM_H - BOTTOM_GAP);
-        float cardsH = Math.min(maxCardsH, Math.max(rightMinH + 14.0f, maxCardsH));
-
-        float totalGroupH = cardsH + BOTTOM_GAP + BOTTOM_H;
-        float topY = area.y + Math.max(0.0f, (area.h - totalGroupH) * 0.5f);
-
-        Bounds leftCard = new Bounds(area.x, topY, leftW, cardsH);
-        Bounds leftList = new Bounds(leftCard.x + 7.0f, leftCard.y + 26.0f, leftCard.w - 14.0f, leftCard.h - 33.0f);
-        Bounds rightCard = new Bounds(leftCard.x + leftW + COL_GAP, topY, rightW, cardsH);
-
-        float gridX = rightCard.x + rightPadX;
-        float armorY = rightCard.y + 28.0f;
-        float mainY = armorY + slotSize + armorGap;
-        float hotbarY = mainY + 3.0f * slotSize + 2.0f * slotGap + mainGap;
-
+        float slotGap = area.w >= 410 ? 3f : 2f;
+        float cardsH = area.h - BOTTOM_H - BOTTOM_GAP;
+        float slotSize = Math.clamp(Math.min((area.w - 164 - 8*slotGap)/9, (cardsH - 51 - 2*slotGap)/5), 16f, 24f);
+        float rightW = 9*slotSize + 8*slotGap + 20;
+        float leftW = area.w - COL_GAP - rightW;
+        Bounds leftCard = new Bounds(area.x, area.y, leftW, cardsH);
+        Bounds leftList = new Bounds(area.x, area.y + 24, leftW, cardsH - 24);
+        Bounds rightCard = new Bounds(area.x + leftW + COL_GAP, area.y, rightW, cardsH);
+        float gridX = rightCard.x + 10;
+        float armorY = rightCard.y + 27 + Math.max(0, cardsH - (51 + 5*slotSize + 2*slotGap)) / 2;
+        float mainY = armorY + slotSize + 7;
+        float hotbarY = mainY + 3*slotSize + 2*slotGap + 8;
         Bounds[] slots = new Bounds[41];
         float step = slotSize + slotGap;
         for (int col = 0; col < 9; col++) {
@@ -628,18 +566,10 @@ public class InventoryConfigPanel {
         slots[36] = new Bounds(gridX + 3 * step, armorY, slotSize, slotSize);
         slots[40] = new Bounds(gridX + 8 * step, armorY, slotSize, slotSize);
 
-        float barY = topY + cardsH + BOTTOM_GAP;
-        float inW = Math.min(148.0f, area.w * 0.36f);
-        float saveW = 78.0f;
-        float togW = 78.0f;
-        float barGap = 6.0f;
-        float totalBarW = inW + saveW + togW + barGap * 2.0f;
-        float barX = area.centerX() - totalBarW * 0.5f;
-
-        Bounds inputBox = new Bounds(barX, barY, inW, BOTTOM_H);
-        Bounds saveBtn = new Bounds(barX + inW + barGap, barY, saveW, BOTTOM_H);
-        Bounds toggleBtn = new Bounds(saveBtn.x + saveW + barGap, barY, togW, BOTTOM_H);
-
+        float barY = area.y + cardsH + BOTTOM_GAP;
+        Bounds toggleBtn = new Bounds(leftCard.x, barY, leftCard.w, BOTTOM_H);
+        Bounds inputBox = new Bounds(rightCard.x, barY, rightW - 84, BOTTOM_H);
+        Bounds saveBtn = new Bounds(rightCard.x + rightW - 78, barY, 78, BOTTOM_H);
         return new Layout(leftCard, leftList, rightCard, slotSize, slotGap, slots, inputBox, saveBtn, toggleBtn);
     }
 
@@ -647,7 +577,7 @@ public class InventoryConfigPanel {
         float btnH = 18.0f;
         float by = ry + (ROW_H - btnH) * 0.5f;
         float iconBtnW = 18.0f;
-        float gap = 3.0f;
+        float gap = 1.0f;
         float delX = list.x + list.w - 6.0f - iconBtnW;
         float editX = delX - gap - iconBtnW;
         float loadX = editX - gap - iconBtnW;
@@ -678,15 +608,6 @@ public class InventoryConfigPanel {
         return count + " предметов";
     }
 
-    private static String formatSavesCount(int count) {
-        int m100 = count % 100;
-        int m10 = count % 10;
-        if (m100 >= 11 && m100 <= 14) return count + " сохранений";
-        if (m10 == 1) return count + " сохранение";
-        if (m10 >= 2 && m10 <= 4) return count + " сохранения";
-        return count + " сохранений";
-    }
-
     private static String cleanPresetName(String name) {
         if (name == null) return "";
         if (name.startsWith("КФГ ")) return name.substring(4);
@@ -711,15 +632,6 @@ public class InventoryConfigPanel {
             if (!stack.isEmpty() && rule.matches(stack)) return true;
         }
         return false;
-    }
-
-    private static void drawSurface(GuiGraphicsExtractor context, Bounds bounds, float alpha, boolean blurred, boolean hovered) {
-        int bg = hovered
-                ? ColorUtil.rgba(20, 23, 32, Math.round(135 * alpha))
-                : ColorUtil.rgba(14, 16, 23, Math.round(115 * alpha));
-        Render2D.drawRoundedRect(context, bounds.x, bounds.y, bounds.w, bounds.h, 8.0f, bg);
-        Render2D.drawRoundedOutline(context, bounds.x, bounds.y, bounds.w, bounds.h, 8.0f, 0.8f,
-                ColorUtil.rgba(205, 214, 232, Math.round(20 * alpha)));
     }
 
     private static void drawTextCenteredY(GuiGraphicsExtractor context, Font font, String text, float x, float centerY, float size, int color) {

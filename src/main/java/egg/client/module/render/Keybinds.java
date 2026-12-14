@@ -1,6 +1,4 @@
 package egg.client.module.render;
-import egg.client.render.hud.WidgetLayout;
-import egg.client.render.hud.TargetLayout.Spec;
 
 import egg.client.util.InputAccess;
 
@@ -31,27 +29,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 
-public class Keybinds extends Module implements WidgetLayout.Editable {
-    private final WidgetLayout layout = new WidgetLayout(this,132,42,2,
-            new Spec("Заголовок",8,5,85,11),
-            new Spec("Количество",113,7,9,7),
-            new Spec("Название",8,22,74,14),
-            new Spec("Клавиша",88,21,36,16));
-    @Override public WidgetLayout parts(){return layout;}
-    @Override public void previewParts(GuiGraphicsExtractor context,float x,float y,float zoom){
-        layout.preview(x,y,zoom,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-        drawBinding(0,"ThirdPerson","L Alt",true,0,1,3);
-    }
-    private void drawBinding(int row,String name,String key,boolean enabled,float press,float alpha,int count){
-        if(row==0){
-            layout.cell(0,0).text("Кейбинды",10,ColorUtil.withAlphaFloat(0xFFFFFFFF,layout.alpha),false);
-            layout.cell(1,0).text(Integer.toString(count),8,ColorUtil.withAlphaFloat(Theme.getAccent(),layout.alpha),true);
-        }
-        layout.cell(2,row).text(name,9.8f,ColorUtil.withAlphaFloat(enabled?0xFFF4F6FE:0xFFA0A8B8,alpha),false);
-        var c=layout.cell(3,row);
-        if(c.visible()) Keycap.draw(null,c.x(),c.cy(),c.w(),c.scale(),key,alpha,press,Theme.getAccent());
-    }
-
+public class Keybinds extends Module {
     private static Keybinds instance;
 
     public static Keybinds getInstance() {
@@ -97,7 +75,7 @@ public class Keybinds extends Module implements WidgetLayout.Editable {
         posX.setVisible(() -> false);
         posY.setVisible(() -> false);
 
-        contextMenu.addToggle("Шапка", () -> showHeader.isEnabled(), () -> { layout.custom.set(false); showHeader.toggle(); });
+        contextMenu.addToggle("Шапка", () -> showHeader.isEnabled(), () -> { showHeader.toggle(); });
         contextMenu.addToggle("Только активные", () -> onlyEnabled.isEnabled(), () -> onlyEnabled.toggle());
 
         addSettings(showHeader, onlyEnabled, rounding, opacity, scale, posX, posY);
@@ -172,7 +150,7 @@ public class Keybinds extends Module implements WidgetLayout.Editable {
         float combatScale = iface != null ? iface.getCombatScaleFactor("keybinds") : 1.0f;
         float s = scale.getValueFloat() * combatScale;
 
-        boolean inChat = (mc.gui.screen() instanceof ChatScreen || mc.gui.screen() instanceof egg.client.ui.HudEditorScreen);
+        boolean inChat = (mc.gui.screen() instanceof ChatScreen);
 
         List<Module> boundModules = new ArrayList<>();
         ModuleManager mm = ModuleManager.getInstance();
@@ -201,19 +179,6 @@ public class Keybinds extends Module implements WidgetLayout.Editable {
         int screenW = mc.getWindow().getGuiScaledWidth();
         int screenH = mc.getWindow().getGuiScaledHeight();
 
-        if(layout.custom.get()){
-            layout.place(posX.getValueFloat(),posY.getValueFloat(),s,
-                    visibleItems.size(),false,combatAlpha,Interface.getInstance().getWatermarkBgColor(),opacity.get());
-            lastX=layout.x; lastY=layout.y; lastW=layout.w; lastH=layout.h;
-            int row=0;
-            for(KeybindItem item:visibleItems){
-                item.pressAnim.setTarget(item.isPressed()?1:0);
-                drawBinding(row++,item.getName(),item.getKeyStr(),item.isEnabled(),item.pressAnim.getValue(),
-                        item.anim.getValue()*combatAlpha,visibleItems.size());
-            }
-            DrawBatcher.flushPending();
-            return;
-        }
         float maxNameW = Fonts.b.a("Кейбинды", 11.0f * s);
         float maxBadgeW = 19f * s;
         for (KeybindItem item : visibleItems) {
