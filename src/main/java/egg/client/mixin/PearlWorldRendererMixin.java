@@ -69,8 +69,20 @@ public abstract class PearlWorldRendererMixin {
             try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                     () -> "Egg pearl terrain", target.getColorTextureView(), Optional.empty(),
                     target.getDepthTextureView(), OptionalDouble.empty())) {
-                state.renderGroup(ChunkSectionLayerGroup.OPAQUE, pass, chunkLayerSampler, atlas, false);
-                state.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, pass, chunkLayerSampler, atlas, false);
+                RenderSystem.bindDefaultUniforms(pass);
+                try {
+                    state.renderGroup(ChunkSectionLayerGroup.OPAQUE, pass, chunkLayerSampler, atlas, false);
+                    state.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, pass, chunkLayerSampler, atlas, false);
+                } catch (RuntimeException e) {
+                    for (int i = 0; i < 8; i++) {
+                        try {
+                            pass.popDebugGroup();
+                        } catch (IllegalStateException ignored) {
+                            break;
+                        }
+                    }
+                    throw e;
+                }
             }
             return true;
         } finally {
